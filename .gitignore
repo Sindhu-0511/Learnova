@@ -1,0 +1,78 @@
+# ============================================================
+# Learnova AI — Root .gitignore
+# Excludes secrets, dependencies, local DBs, student uploads,
+# downloaded textbooks/answer keys, OCR binaries, and builds.
+# ============================================================
+
+# --- Environment variables, API keys & credentials ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+secrets/
+credentials.json
+service-account*.json
+token*.json
+
+# --- Python virtual environments & caches ---
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- Node.js dependencies & frontend build outputs ---
+node_modules/
+frontend/dist/
+dist/
+dist-ssr/
+.vite/
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Local SQLite databases & backups ---
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.db.bak*
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.bak
+*.bak*
+
+# --- Private student data, uploaded PDFs & downloaded datasets ---
+backend/data/
+backend/uploads/
+uploads/
+*.pdf
+
+# --- Local logs, temp files & IDE / OS / agent metadata ---
+*.log
+*.tmp
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.gemini/
