@@ -22,6 +22,13 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3-flash-preview"
 
+    # Optional Secondary AI Provider Fallback (OpenAI-compatible: openai, groq, openrouter, ollama)
+    # Only activated when valid credentials (or local Ollama base URL) are configured in .env
+    SECONDARY_AI_PROVIDER: str = ""
+    SECONDARY_AI_API_KEY: str = ""
+    SECONDARY_AI_BASE_URL: str = ""
+    SECONDARY_AI_MODEL: str = ""
+
     # Multi-Agent Orchestration & Optional Web Search (Clean-Room PrepFlow-inspired)
     TAVILY_API_KEY: str = ""
     WEB_SEARCH_PROVIDER: str = "none"  # "none" | "tavily"

@@ -40,10 +40,10 @@ const QUESTION_TYPES = [
 const STATUS_BADGE_CLASS = (status) => {
   const s = (status || '').toLowerCase();
   if (s === 'officially verified' || s === 'officially verified answer' || s === 'verified official') return 'badge-green';
-  if (s === 'multiple-source cross-checked') return 'badge-green';
+  if (s === 'textbook verified' || s === 'multiple-source cross-checked') return 'badge-green';
   if (s === 'teacher/guide verified' || s === 'teacher/guide reference answer' || s === 'verified educational source') return 'badge-blue';
-  if (s === 'ai-generated suggested answer' || s === 'ai-assisted') return 'badge-amber';
-  if (s === 'pending verification') return 'badge-blue';
+  if (s === 'ai-generated suggested answer' || s === 'ai-generated' || s === 'ai-assisted') return 'badge-amber';
+  if (s === 'needs review' || s === 'pending verification') return 'badge-amber';
   return 'badge-red';
 };
 
@@ -122,7 +122,9 @@ export default function PracticeGenerator({
           allSubjs[0];
         if (target) {
           setSelectedSubject(target.subject);
-          setChapterId(target.chapters?.[0] ? String(target.chapters[0].id) : '');
+          const chs = target.chapters || [];
+          const firstWithQ = chs.find((c) => (c.question_count || 0) > 0) || chs[0];
+          setChapterId(firstWithQ ? String(firstWithQ.id) : '');
         } else {
           setChapterId('');
         }
@@ -144,7 +146,8 @@ export default function PracticeGenerator({
     }
     const item = (syllabus.subjects || []).find((s) => s.subject === selectedSubject);
     const chs = item?.chapters || [];
-    setChapterId(chs[0] ? String(chs[0].id) : '');
+    const firstWithQ = chs.find((c) => (c.question_count || 0) > 0) || chs[0];
+    setChapterId(firstWithQ ? String(firstWithQ.id) : '');
   }, [selectedSubject, syllabus, practiceTab]);
 
   const subjectItems = syllabus?.subjects || [];
@@ -290,49 +293,91 @@ export default function PracticeGenerator({
   const currentQ = questions[currentIdx];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div className="ln-page-enter" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div
-        className="card"
-        style={{
-          background:
-            practiceTab === 'pyq'
-              ? 'linear-gradient(135deg, #fff7ed 0%, #fef3c7 55%, #fce7f3 100%)'
-              : 'linear-gradient(135deg, #ecfdf5 0%, #e0f2fe 60%, #f5f3ff 100%)',
-          border: practiceTab === 'pyq' ? '1.5px solid #fed7aa' : '1.5px solid #a7f3d0',
-        }}
+        className="ln-practice-hero"
+        style={
+          practiceTab === 'pyq'
+            ? { background: 'linear-gradient(130deg, #552C20 0%, #854534 65%, #A65D45 100%)', boxShadow: '0 14px 28px -12px rgba(85,44,32,0.3)' }
+            : undefined
+        }
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
-          <h2 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 0, color: practiceTab === 'pyq' ? '#9a3412' : '#065f46' }}>
-            <BookOpen size={20} color={practiceTab === 'pyq' ? '#ea580c' : '#0d9488'} />{' '}
+        <div>
+          <div style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', opacity: 0.9 }}>
+            {practiceTab === 'pyq' ? 'TN DGE Public Exam Archive' : 'Study-Focused Practice Studio'}
+          </div>
+          <h2 style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: '1.46rem', fontWeight: 900, marginTop: 4 }}>
+            <BookOpen size={22} />{' '}
             {practiceTab === 'pyq' ? 'Previous Public Examination Archive (2024–2026)' : 'Chapter Practice Desk'}
           </h2>
-          <div className="answer-mode-tabs" style={{ marginBottom: 0 }}>
-            <button
-              type="button"
-              className={`answer-mode-tab ${practiceTab === 'chapter' ? 'active' : ''}`}
-              onClick={() => {
-                setPracticeTab('chapter');
-                setExamYear('');
-                setError('');
-              }}
-            >
-              <BookOpen size={14} /> Chapter Practice
-            </button>
-            <button
-              type="button"
-              className={`answer-mode-tab ${practiceTab === 'pyq' ? 'active' : ''}`}
-              onClick={() => {
-                setPracticeTab('pyq');
-                setChapterId('');
-                setQuestionType('');
-                setError('');
-              }}
-            >
-              <History size={14} /> Previous-Year Question Bank
-            </button>
-          </div>
+          <p style={{ fontSize: '0.88rem', opacity: 0.92, marginTop: 4 }}>
+            {selectedBoard} • {selectedStandard} • {selectedMedium} Medium — verified answers, textbook references &amp; step-by-step explanations.
+          </p>
         </div>
+        <div className="answer-mode-tabs" style={{ marginBottom: 0, background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.3)', padding: 4 }}>
+          <button
+            type="button"
+            className={`answer-mode-tab ${practiceTab === 'chapter' ? 'active' : ''}`}
+            style={practiceTab === 'chapter' ? { background: '#fff', color: '#263B35' } : { color: '#fff' }}
+            onClick={() => {
+              setPracticeTab('chapter');
+              setExamYear('');
+              setError('');
+            }}
+          >
+            <BookOpen size={14} /> Chapter Practice
+          </button>
+          <button
+            type="button"
+            className={`answer-mode-tab ${practiceTab === 'pyq' ? 'active' : ''}`}
+            style={practiceTab === 'pyq' ? { background: '#fff', color: '#c2410c' } : { color: '#fff' }}
+            onClick={() => {
+              setPracticeTab('pyq');
+              setChapterId('');
+              setQuestionType('');
+              setError('');
+            }}
+          >
+            <History size={14} /> Previous-Year Question Bank
+          </button>
+        </div>
+      </div>
 
+      {/* Distinct Colour-Coded Category Ribbon Pills */}
+      {practiceTab === 'chapter' && (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          {[
+            { id: 'all', label: 'All Categories', cls: 'ln-cat-textbook' },
+            { id: 'book_back', label: 'Book-Back', cls: 'ln-cat-book_back' },
+            { id: 'textbook', label: 'Textbook', cls: 'ln-cat-textbook' },
+            { id: 'exercise', label: 'Exercise', cls: 'ln-cat-exercise' },
+            { id: 'important', label: 'Important', cls: 'ln-cat-important' },
+            { id: 'previous_year', label: 'Previous-Year (PYQ)', cls: 'ln-cat-previous_year' },
+            { id: 'sample_paper', label: 'Sample Paper', cls: 'ln-cat-sample_paper' },
+          ].map((cat) => {
+            const active = questionCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                className={`ln-cat-pill ${cat.cls}`}
+                style={{
+                  cursor: 'pointer',
+                  padding: '6px 14px',
+                  boxShadow: active ? '0 0 0 2px #263B35, 0 6px 14px rgba(82,107,80,0.2)' : 'none',
+                  transform: active ? 'translateY(-1px)' : 'none',
+                  transition: 'all 0.2s ease',
+                }}
+                onClick={() => setQuestionCategory(cat.id)}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="ln-glass-card">
         {error && <div className="alert alert-error">{error}</div>}
 
         <div className="form-grid">
@@ -401,7 +446,7 @@ export default function PracticeGenerator({
               )}
               {chapters.map((ch) => (
                 <option key={ch.id} value={ch.id}>
-                  Ch {ch.chapter_number}: {ch.chapter_name}
+                  Ch {ch.chapter_number}: {ch.chapter_name} ({ch.question_count ?? 0} Qs)
                 </option>
               ))}
             </select>
@@ -516,7 +561,7 @@ export default function PracticeGenerator({
         >
           {practiceTab === 'chapter' ? (
             <>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.86rem', color: '#475569' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.86rem', color: '#68665F' }}>
                 <input
                   type="checkbox"
                   checked={useAiFallback}
@@ -628,7 +673,7 @@ export default function PracticeGenerator({
             </div>
           )}
 
-          <p style={{ fontSize: '1.06rem', fontWeight: 600, color: '#0f172a', marginBottom: 14, lineHeight: 1.7 }}>
+          <p style={{ fontSize: '1.06rem', fontWeight: 600, color: '#292B29', marginBottom: 14, lineHeight: 1.7 }}>
             {currentQ.question_text}
           </p>
 
@@ -657,7 +702,7 @@ export default function PracticeGenerator({
                 disabled={Boolean(evaluations)}
                 onChange={(e) => updateAnswerState(currentQ.id, { text: e.target.value, mode: 'text' })}
               />
-              <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: 4 }}>
+              <div style={{ fontSize: '0.78rem', color: '#68665F', marginTop: 4 }}>
                 MCQ answer entry — photo upload is disabled for objective questions.
               </div>
             </div>
@@ -800,34 +845,92 @@ export default function PracticeGenerator({
                 )}
               </div>
               {solutions[currentQ.id].answer_source_url && (
-                <a
-                  href={solutions[currentQ.id].answer_source_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ fontSize: '0.8rem', color: '#1d4ed8', fontWeight: 600 }}
+                <div style={{ width: '100%', fontSize: '0.8rem', marginTop: 4, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <div style={{ color: '#292B29', fontWeight: 600 }}>
+                    {solutions[currentQ.id].textbook_name ? `Textbook: ${solutions[currentQ.id].textbook_name}` : solutions[currentQ.id].source_pdf ? `Source: ${solutions[currentQ.id].source_pdf}` : ''}
+                    {solutions[currentQ.id].chapter_name ? ` • Ch ${solutions[currentQ.id].chapter_number || ''}: ${solutions[currentQ.id].chapter_name}` : ''}
+                    {solutions[currentQ.id].source_page ? ` • Page ${solutions[currentQ.id].source_page}` : ''}
+                  </div>
+                  {solutions[currentQ.id].source_excerpt && (
+                    <blockquote
+                      style={{
+                        margin: '2px 0',
+                        padding: '8px 12px',
+                        borderLeft: '3px solid #263B35',
+                        background: 'rgba(255,255,255,0.85)',
+                        borderRadius: '0 8px 8px 0',
+                        color: '#292B29',
+                        fontSize: '0.82rem',
+                        lineHeight: 1.55,
+                      }}
+                    >
+                      “{solutions[currentQ.id].source_excerpt}”
+                    </blockquote>
+                  )}
+                  <a
+                    href={solutions[currentQ.id].answer_source_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ color: '#263B35', fontWeight: 700, textDecoration: 'underline' }}
+                  >
+                    {solutions[currentQ.id].source_page
+                      ? `Open PDF directly at Page ${solutions[currentQ.id].source_page} (${solutions[currentQ.id].textbook_name || solutions[currentQ.id].source_pdf || 'Source'})`
+                      : `Open Source PDF (${solutions[currentQ.id].textbook_name || solutions[currentQ.id].source_pdf || 'Source'})`}
+                  </a>
+                </div>
+              )}
+              {!solutions[currentQ.id].answer_source_url && solutions[currentQ.id].source_excerpt && (
+                <blockquote
+                  style={{
+                    margin: '4px 0 0',
+                    padding: '8px 12px',
+                    borderLeft: '3px solid #263B35',
+                    background: 'rgba(255,255,255,0.85)',
+                    borderRadius: '0 8px 8px 0',
+                    color: '#292B29',
+                    fontSize: '0.82rem',
+                    lineHeight: 1.55,
+                  }}
                 >
-                  Source: {solutions[currentQ.id].answer_source_url}
-                </a>
+                  “{solutions[currentQ.id].source_excerpt}”
+                </blockquote>
               )}
             </div>
           )}
 
           {solutions[currentQ.id]?.showExplanation && (
             <div className="alert alert-info" style={{ marginTop: 10, marginBottom: 0 }}>
-              <div>
-                <strong>Explanation:</strong> {solutions[currentQ.id].explanation}
-                <div style={{ fontSize: '0.8rem', marginTop: 4 }}>
+              <div style={{ width: '100%' }}>
+                <strong>Explanation:</strong>{' '}
+                <span style={{ whiteSpace: 'pre-line' }}>{solutions[currentQ.id].explanation}</span>
+                {solutions[currentQ.id].source_excerpt && (
+                  <blockquote
+                    style={{
+                      margin: '8px 0 4px',
+                      padding: '8px 12px',
+                      borderLeft: '3px solid #263B35',
+                      background: 'rgba(255,255,255,0.8)',
+                      borderRadius: '0 8px 8px 0',
+                      color: '#263B35',
+                      fontSize: '0.82rem',
+                      lineHeight: 1.55,
+                    }}
+                  >
+                    <strong>Supporting Excerpt:</strong> “{solutions[currentQ.id].source_excerpt}”
+                  </blockquote>
+                )}
+                <div style={{ fontSize: '0.8rem', marginTop: 6, color: '#292B29' }}>
+                  {solutions[currentQ.id].textbook_name && (
+                    <span>Textbook: <strong>{solutions[currentQ.id].textbook_name}</strong> • </span>
+                  )}
                   {solutions[currentQ.id].chapter_name && (
-                    <span>Chapter: {solutions[currentQ.id].chapter_name} • </span>
+                    <span>Chapter {solutions[currentQ.id].chapter_number || ''}: {solutions[currentQ.id].chapter_name} • </span>
                   )}
-                  {solutions[currentQ.id].topic && (
-                    <span>Topic: {solutions[currentQ.id].topic} • </span>
-                  )}
-                  {solutions[currentQ.id].source_pdf && (
-                    <span>
-                      Source: {solutions[currentQ.id].source_pdf} (Page {solutions[currentQ.id].page_number})
-                    </span>
-                  )}
+                  {solutions[currentQ.id].source_page ? (
+                    <span>Page <strong>{solutions[currentQ.id].source_page}</strong></span>
+                  ) : solutions[currentQ.id].source_pdf ? (
+                    <span>Source: {solutions[currentQ.id].source_pdf} (Page {solutions[currentQ.id].page_number})</span>
+                  ) : null}
                 </div>
               </div>
             </div>
@@ -839,8 +942,8 @@ export default function PracticeGenerator({
                 marginTop: 16,
                 padding: 16,
                 borderRadius: 12,
-                background: '#f8fafc',
-                border: '1px solid #dbe6f6',
+                background: '#F7F5EF',
+                border: '1px solid #E1DDD2',
               }}
             >
               {evalMap[currentQ.id].needs_clarification &&
@@ -851,21 +954,21 @@ export default function PracticeGenerator({
                   <span>Clarification needed: Please upload a clearer photo of your answer.</span>
                 </div>
               )}
-              <div style={{ fontWeight: 700, color: '#0b2545', marginBottom: 6 }}>
+              <div style={{ fontWeight: 700, color: '#1B2A26', marginBottom: 6 }}>
                 Evaluation Feedback ({evalMap[currentQ.id].evaluation_method})
               </div>
               {evalMap[currentQ.id].extracted_handwriting_text && (
-                <div style={{ fontSize: '0.86rem', color: '#1e40af', marginBottom: 8 }}>
+                <div style={{ fontSize: '0.86rem', color: '#263B35', marginBottom: 8 }}>
                   <strong>Recognized Handwriting:</strong> {evalMap[currentQ.id].extracted_handwriting_text}
                 </div>
               )}
-              <p style={{ fontSize: '0.9rem', color: '#334155', marginBottom: 8 }}>
+              <p style={{ fontSize: '0.9rem', color: '#292B29', marginBottom: 8 }}>
                 {evalMap[currentQ.id].feedback}
               </p>
               <div style={{ fontSize: '0.88rem', marginBottom: 6 }}>
                 <strong>Expected Answer:</strong> {evalMap[currentQ.id].correct_answer}
               </div>
-              <div style={{ fontSize: '0.88rem', color: '#475569', marginBottom: 6 }}>
+              <div style={{ fontSize: '0.88rem', color: '#68665F', marginBottom: 6 }}>
                 <strong>Explanation:</strong> {evalMap[currentQ.id].explanation}
               </div>
             </div>
@@ -881,7 +984,7 @@ export default function PracticeGenerator({
               gap: 10,
               marginTop: 20,
               paddingTop: 16,
-              borderTop: '1px solid #dbe6f6',
+              borderTop: '1px solid #E1DDD2',
             }}
           >
             <div style={{ display: 'flex', gap: 8 }}>
@@ -957,7 +1060,7 @@ export default function PracticeGenerator({
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                       <span className="badge badge-blue">Q{q.question_number || idx + 1}</span>
                       <span className="badge badge-blue">{q.marks} Mark(s)</span>
-                      <span className="badge" style={{ background: '#f1f5f9', color: '#334155' }}>{q.question_type}</span>
+                      <span className="badge" style={{ background: '#EEEAE0', color: '#292B29' }}>{q.question_type}</span>
                       {q.exam_year && <span className="badge badge-amber">Exam Year: {q.exam_year}</span>}
                       <span className="badge badge-green">{q.chapter_name || 'General / Full Subject'}</span>
                       {q.encoding_status === 'needs_review' && (
@@ -980,26 +1083,122 @@ export default function PracticeGenerator({
                     </div>
                   )}
                   <p style={{ fontWeight: 600, marginBottom: 8, lineHeight: 1.7 }}>{q.question_text}</p>
-                  <div style={{ fontSize: '0.88rem', color: q.correct_answer && q.verification_status !== 'Answer unavailable' && q.verification_status !== 'Unverified' ? '#047857' : '#b45309', marginBottom: 4 }}>
-                    <strong>{q.correct_answer && q.verification_status !== 'Answer unavailable' && q.verification_status !== 'Unverified' ? `Answer (${q.verification_status}):` : 'Answer Status:'}</strong>{' '}
-                    {q.correct_answer && q.verification_status !== 'Answer unavailable' && q.verification_status !== 'Unverified' ? q.correct_answer : 'Answer unavailable'}
+                  {q.question_type === 'MCQ' && q.options && Object.keys(q.options).length > 0 && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 10, fontSize: '0.86rem', color: '#292B29' }}>
+                      {Object.entries(q.options).map(([k, v]) => {
+                        const isCorrectOpt = q.correct_answer && q.correct_answer.toUpperCase() === k && q.verification_status !== 'Answer unavailable' && q.verification_status !== 'Unverified';
+                        return (
+                          <div
+                            key={k}
+                            style={{
+                              padding: '5px 10px',
+                              borderRadius: 8,
+                              background: isCorrectOpt ? '#EAF0EC' : '#F7F5EF',
+                              border: isCorrectOpt ? '1px solid #94ABA0' : '1px solid #E1DDD2',
+                              fontWeight: isCorrectOpt ? 700 : 400,
+                              color: isCorrectOpt ? '#1B2A26' : '#292B29',
+                            }}
+                          >
+                            <strong>{k}.</strong> {v}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => toggleSolutionField(q.id, 'showAnswer')}
+                    >
+                      <Eye size={14} /> {solutions[q.id]?.showAnswer ? 'Hide Answer' : 'View Answer'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => toggleSolutionField(q.id, 'showExplanation')}
+                    >
+                      <HelpCircle size={14} /> {solutions[q.id]?.showExplanation ? 'Hide Explanation' : 'Show Explanation'}
+                    </button>
                   </div>
-                  <div style={{ fontSize: '0.86rem', color: '#475569' }}>
-                    <strong>Solution / Explanation:</strong> {q.explanation}
-                    {q.source_url && (
-                      <div style={{ marginTop: 4 }}>
-                        <a href={q.source_url} target="_blank" rel="noreferrer" style={{ color: '#2563eb', fontWeight: 600 }}>
-                          Open Official Source PDF ({q.source_pdf || 'Source'})
-                        </a>
+                  {(solutions[q.id]?.showAnswer || (q.correct_answer && q.verification_status !== 'Answer unavailable' && q.verification_status !== 'Unverified')) && (
+                    <div
+                      style={{
+                        fontSize: '0.89rem',
+                        color: q.correct_answer && q.verification_status !== 'Answer unavailable' && q.verification_status !== 'Unverified' ? '#1B2A26' : '#7A5833',
+                        background: q.correct_answer && q.verification_status !== 'Answer unavailable' && q.verification_status !== 'Unverified' ? '#EAF0EC' : '#F5EFE3',
+                        border: q.correct_answer && q.verification_status !== 'Answer unavailable' && q.verification_status !== 'Unverified' ? '1px solid #BAC9C1' : '1px solid #DECBB0',
+                        borderRadius: 10,
+                        padding: '9px 12px',
+                        marginBottom: 8,
+                        whiteSpace: 'pre-line',
+                      }}
+                    >
+                      <strong>
+                        {q.correct_answer && q.verification_status !== 'Answer unavailable' && q.verification_status !== 'Unverified'
+                          ? `Correct Answer (${q.verification_status}):`
+                          : 'Answer Status:'}
+                      </strong>{' '}
+                      {q.correct_answer && q.verification_status !== 'Answer unavailable' && q.verification_status !== 'Unverified'
+                        ? `${q.correct_answer}${q.correct_option_text ? ` — ${q.correct_option_text}` : ''}`
+                        : (solutions[q.id]?.correct_answer || 'Answer unavailable')}
+                    </div>
+                  )}
+                  {(solutions[q.id]?.showExplanation || q.source_excerpt) && (
+                    <div style={{ fontSize: '0.86rem', color: '#292B29', background: '#F7F5EF', border: '1px solid #E1DDD2', borderRadius: 10, padding: '9px 12px' }}>
+                      {solutions[q.id]?.showExplanation && (
+                        <div style={{ marginBottom: 6, whiteSpace: 'pre-line' }}>
+                          <strong>Explanation:</strong> {solutions[q.id]?.explanation || q.explanation || 'No explanation available yet.'}
+                        </div>
+                      )}
+                      {(solutions[q.id]?.source_excerpt || q.source_excerpt) && (
+                        <blockquote
+                          style={{
+                            margin: '6px 0',
+                            padding: '7px 10px',
+                            borderLeft: '3px solid #263B35',
+                            background: '#ffffff',
+                            borderRadius: '0 8px 8px 0',
+                            fontSize: '0.82rem',
+                            color: '#292B29',
+                          }}
+                        >
+                          <strong>Textbook Excerpt:</strong> “{solutions[q.id]?.source_excerpt || q.source_excerpt}”
+                        </blockquote>
+                      )}
+                      <div style={{ fontSize: '0.78rem', color: '#68665F', marginTop: 4 }}>
+                        {(solutions[q.id]?.textbook_name || q.textbook_name) && (
+                          <span>Textbook: <strong>{solutions[q.id]?.textbook_name || q.textbook_name}</strong> • </span>
+                        )}
+                        {(solutions[q.id]?.chapter_name || q.chapter_name) && (
+                          <span>Ch {solutions[q.id]?.chapter_number || q.chapter_number || ''}: {solutions[q.id]?.chapter_name || q.chapter_name} • </span>
+                        )}
+                        {(solutions[q.id]?.source_page || q.source_page) && (
+                          <span>Page <strong>{solutions[q.id]?.source_page || q.source_page}</strong></span>
+                        )}
                       </div>
-                    )}
-                  </div>
+                      {(solutions[q.id]?.answer_source_url || q.source_url) && (
+                        <div style={{ marginTop: 5 }}>
+                          <a
+                            href={solutions[q.id]?.answer_source_url || q.source_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            style={{ color: '#263B35', fontWeight: 700, fontSize: '0.8rem', textDecoration: 'underline' }}
+                          >
+                            {(solutions[q.id]?.source_page || q.source_page)
+                              ? `Open PDF directly at Page ${solutions[q.id]?.source_page || q.source_page} (${solutions[q.id]?.textbook_name || q.textbook_name || q.source_pdf || 'Source'})`
+                              : `Open Source PDF (${solutions[q.id]?.textbook_name || q.textbook_name || q.source_pdf || 'Source'})`}
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
           )}
           {pyqOfficialLinks.length > 0 && (
-            <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid #dbe6f6' }}>
+            <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid #E1DDD2' }}>
               <div className="form-label" style={{ marginBottom: 6 }}>
                 Official Source Links ({selectedBoard} • {selectedStandard} • {selectedSubject || 'All'})
               </div>

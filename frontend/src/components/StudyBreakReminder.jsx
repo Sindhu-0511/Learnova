@@ -61,47 +61,47 @@ function CuteMascotSvg({ mode = 'study' }) {
   return (
     <svg width="78" height="78" viewBox="0 0 100 100" aria-hidden="true" className="anime-float">
       {/* Pastel aura */}
-      <circle cx="50" cy="52" r="42" fill={mode === 'break' ? '#fde7f3' : '#ede9fe'} />
+      <circle cx="50" cy="52" r="42" fill={mode === 'break' ? '#fde7f3' : '#EEEAE0'} />
       {/* Cute sparkles */}
-      <path d="M18 24 L20 18 L22 24 L28 26 L22 28 L20 34 L18 28 L12 26 Z" fill="#fbbf24" />
-      <path d="M80 20 L81.5 16 L83 20 L87 21.5 L83 23 L81.5 27 L80 23 L76 21.5 Z" fill="#a78bfa" />
+      <path d="M18 24 L20 18 L22 24 L28 26 L22 28 L20 34 L18 28 L12 26 Z" fill="#A77B50" />
+      <path d="M80 20 L81.5 16 L83 20 L87 21.5 L83 23 L81.5 27 L80 23 L76 21.5 Z" fill="#D4B999" />
       {/* Hair back */}
-      <path d="M25 46 C23 24, 77 24, 75 46 L78 72 C68 78, 32 78, 22 72 Z" fill="#4c1d95" />
+      <path d="M25 46 C23 24, 77 24, 75 46 L78 72 C68 78, 32 78, 22 72 Z" fill="#1B2A26" />
       {/* Face */}
       <ellipse cx="50" cy="50" rx="22" ry="20" fill="#fff1e6" />
       {/* Bangs */}
-      <path d="M28 44 C34 30, 48 28, 52 38 C56 28, 68 32, 72 44 C64 38, 56 38, 50 42 C44 38, 36 38, 28 44 Z" fill="#5b21b6" />
+      <path d="M28 44 C34 30, 48 28, 52 38 C56 28, 68 32, 72 44 C64 38, 56 38, 50 42 C44 38, 36 38, 28 44 Z" fill="#1B2A26" />
       {/* Blush cheeks */}
-      <ellipse cx="36" cy="55" rx="4.5" ry="2.5" fill="#f9a8d4" opacity="0.7" />
-      <ellipse cx="64" cy="55" rx="4.5" ry="2.5" fill="#f9a8d4" opacity="0.7" />
+      <ellipse cx="36" cy="55" rx="4.5" ry="2.5" fill="#E0BFB5" opacity="0.7" />
+      <ellipse cx="64" cy="55" rx="4.5" ry="2.5" fill="#E0BFB5" opacity="0.7" />
       {/* Eyes */}
       {mode === 'break' ? (
         <>
-          <path d="M37 49 Q41 45 45 49" fill="none" stroke="#1e1b4b" strokeWidth="2.6" strokeLinecap="round" />
-          <path d="M55 49 Q59 45 63 49" fill="none" stroke="#1e1b4b" strokeWidth="2.6" strokeLinecap="round" />
+          <path d="M37 49 Q41 45 45 49" fill="none" stroke="#263B35" strokeWidth="2.6" strokeLinecap="round" />
+          <path d="M55 49 Q59 45 63 49" fill="none" stroke="#263B35" strokeWidth="2.6" strokeLinecap="round" />
         </>
       ) : (
         <>
-          <circle cx="41" cy="50" r="3.6" fill="#1e1b4b" />
-          <circle cx="59" cy="50" r="3.6" fill="#1e1b4b" />
+          <circle cx="41" cy="50" r="3.6" fill="#263B35" />
+          <circle cx="59" cy="50" r="3.6" fill="#263B35" />
           <circle cx="42.2" cy="48.8" r="1.2" fill="#fff" />
           <circle cx="60.2" cy="48.8" r="1.2" fill="#fff" />
         </>
       )}
       {/* Smile */}
-      <path d="M45 58 Q50 63 55 58" fill="none" stroke="#9d174d" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M45 58 Q50 63 55 58" fill="none" stroke="#7A3626" strokeWidth="2.2" strokeLinecap="round" />
       {/* Cute ribbon / headphones */}
-      <circle cx="27" cy="48" r="5" fill="#f472b6" />
-      <circle cx="73" cy="48" r="5" fill="#f472b6" />
+      <circle cx="27" cy="48" r="5" fill="#A65D45" />
+      <circle cx="73" cy="48" r="5" fill="#A65D45" />
       {/* Shoulders / collar */}
-      <path d="M32 75 Q50 66 68 75 L72 90 L28 90 Z" fill={mode === 'break' ? '#2dd4bf' : '#818cf8'} />
+      <path d="M32 75 Q50 66 68 75 L72 90 L28 90 Z" fill={mode === 'break' ? '#A77B50' : '#A77B50'} />
       <path d="M43 72 L50 80 L57 72" fill="#fff" />
       {/* Warm tea cup on break mode */}
       {mode === 'break' && (
         <g transform="translate(64 68)">
-          <rect x="0" y="6" width="16" height="12" rx="3" fill="#fff" stroke="#f472b6" strokeWidth="1.8" />
-          <path d="M16 9 Q21 12 16 15" fill="none" stroke="#f472b6" strokeWidth="1.8" />
-          <path d="M5 3 Q7 0 5 -2 M11 3 Q13 0 11 -2" fill="none" stroke="#f9a8d4" strokeWidth="1.5" strokeLinecap="round" />
+          <rect x="0" y="6" width="16" height="12" rx="3" fill="#fff" stroke="#A65D45" strokeWidth="1.8" />
+          <path d="M16 9 Q21 12 16 15" fill="none" stroke="#A65D45" strokeWidth="1.8" />
+          <path d="M5 3 Q7 0 5 -2 M11 3 Q13 0 11 -2" fill="none" stroke="#E0BFB5" strokeWidth="1.5" strokeLinecap="round" />
         </g>
       )}
     </svg>
@@ -225,11 +225,11 @@ export default function StudyBreakReminder() {
         <span
           className="study-pill-dot"
           style={{
-            background: !prefs.enabled ? '#94a3b8' : breakActive ? '#14b8a6' : paused ? '#f59e0b' : '#22c55e',
+            background: !prefs.enabled ? '#8C8980' : breakActive ? '#2F4941' : paused ? '#A77B50' : '#526B50',
           }}
           title={!prefs.enabled ? 'Disabled' : breakActive ? 'On break' : paused ? 'Paused (inactive)' : 'Active studying'}
         />
-        <Coffee size={15} color="#7c3aed" />
+        <Coffee size={15} color="#263B35" />
         <span className="study-pill-text">
           {breakActive
             ? `Break ${formatClock(breakLeftSec)}`
@@ -262,7 +262,7 @@ export default function StudyBreakReminder() {
       {showSettings && (
         <form className="study-settings-card" onSubmit={saveSettings}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <strong style={{ fontSize: '0.88rem', color: '#4c1d95' }}>
+            <strong style={{ fontSize: '0.88rem', color: '#1B2A26' }}>
               <Sparkles size={14} style={{ verticalAlign: 'middle', marginRight: 4 }} />
               Study Break Settings
             </strong>
@@ -302,7 +302,7 @@ export default function StudyBreakReminder() {
           </label>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
             <div>
-              <label style={{ fontSize: '0.75rem', color: '#64748b' }}>Study (min)</label>
+              <label style={{ fontSize: '0.75rem', color: '#68665F' }}>Study (min)</label>
               <input
                 className="form-input"
                 type="number"
@@ -314,7 +314,7 @@ export default function StudyBreakReminder() {
               />
             </div>
             <div>
-              <label style={{ fontSize: '0.75rem', color: '#64748b' }}>Break (min)</label>
+              <label style={{ fontSize: '0.75rem', color: '#68665F' }}>Break (min)</label>
               <input
                 className="form-input"
                 type="number"
@@ -326,7 +326,7 @@ export default function StudyBreakReminder() {
               />
             </div>
           </div>
-          <div style={{ fontSize: '0.72rem', color: '#64748b', marginBottom: 8 }}>
+          <div style={{ fontSize: '0.72rem', color: '#68665F', marginBottom: 8 }}>
             Timer automatically pauses when you are inactive for 2 minutes or leave this tab.
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
@@ -351,13 +351,13 @@ export default function StudyBreakReminder() {
         <div className="study-modal-backdrop" role="dialog" aria-modal="true" aria-label="Time for a screen break">
           <div className="study-modal-card">
             <CuteMascotSvg mode="break" />
-            <h3 style={{ color: '#4c1d95', marginTop: 8, fontSize: '1.25rem' }}>
+            <h3 style={{ color: '#1B2A26', marginTop: 8, fontSize: '1.25rem' }}>
               Time for a cozy {prefs.breakMinutes}-min break! ✨
             </h3>
-            <p style={{ color: '#475569', fontSize: '0.9rem', margin: '8px 0 14px' }}>
+            <p style={{ color: '#68665F', fontSize: '0.9rem', margin: '8px 0 14px' }}>
               Awesome focus! Rest your eyes, stretch your shoulders, and sip some water before your next chapter.
             </p>
-            <div style={{ fontSize: '2rem', fontWeight: 800, color: '#0f766e', marginBottom: 14 }}>
+            <div style={{ fontSize: '2rem', fontWeight: 800, color: '#263B35', marginBottom: 14 }}>
               {formatClock(breakLeftSec)}
             </div>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>

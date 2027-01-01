@@ -97,7 +97,7 @@ export default function Sidebar({
         </button>
       </div>
 
-      <div style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#93c5fd', marginTop: 16, paddingLeft: 12 }}>
+      <div style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#D4B48C', marginTop: 18, paddingLeft: 12 }}>
         {isAdmin ? 'Admin Portal' : 'Student Portal'}
       </div>
 

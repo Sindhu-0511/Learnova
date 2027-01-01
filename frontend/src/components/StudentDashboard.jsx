@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
+  Award,
   BookOpen,
   CheckCircle2,
   ClipboardCheck,
   GraduationCap,
   Landmark,
   Search,
+  Sparkles,
   UserCheck,
 } from 'lucide-react';
 import { api } from '../api';
+import { getSubjectBookTheme } from './SubjectBookTheme';
 
 const BOARDS = [
   {
@@ -250,65 +253,184 @@ export default function StudentDashboard({
   const syllabusSubjects = syllabusData?.subjects || [];
   const officialLinks = syllabusData?.official_links || [];
 
+  // Real aggregated progress stats from loaded syllabusData (zero dummy data)
+  const totalChaptersLoaded = syllabusSubjects.reduce((acc, s) => acc + (s.chapter_count || 0), 0);
+  const totalQuestionsLoaded = syllabusSubjects.reduce((acc, s) => acc + (s.question_count || 0), 0);
+  const totalPyqPapersLoaded = syllabusSubjects.reduce((acc, s) => acc + (s.pyq_paper_count || 0), 0);
+  const readySubjectsCount = syllabusSubjects.filter((s) => (s.question_count || 0) > 0).length;
+  const readyPct = syllabusSubjects.length ? Math.round((readySubjectsCount / syllabusSubjects.length) * 100) : 0;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      {/* Cute Anime-Inspired Pastel Hero Banner */}
-      <div
-        className="card"
-        style={{
-          background: 'linear-gradient(125deg, #ede9fe 0%, #fce7f3 48%, #e0f2fe 100%)',
-          color: '#1e1b4b',
-          border: '1.5px solid #ddd6fe',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 20,
-          flexWrap: 'wrap',
-        }}
-      >
-        <div style={{ flex: '1 1 360px' }}>
+    <div className="ln-page-enter" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+      {/* Editorial Reading-Room Banner: solid deep olive #263B35 + warm ivory + 3D stacked books */}
+      <div className="ln-home-hero ln-3d-stage">
+        <div style={{ position: 'relative', zIndex: 2 }}>
           <span
-            className="badge"
-            style={{ background: '#ffffff', color: '#6d28d9', border: '1px solid #ddd6fe', marginBottom: 10 }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 7,
+              background: 'rgba(247,245,239,0.12)',
+              color: '#E2C59B',
+              border: '1px solid rgba(212,185,153,0.42)',
+              borderRadius: 4,
+              padding: '4px 12px',
+              fontSize: '0.72rem',
+              fontWeight: 700,
+              letterSpacing: '0.09em',
+              textTransform: 'uppercase',
+              marginBottom: 14,
+            }}
           >
-            <GraduationCap size={14} /> Learnova AI • Classes 10, 11 & 12
+            <GraduationCap size={14} /> {selectedBoard} • {selectedStandard} • {selectedMedium}
           </span>
-          <h1 style={{ fontSize: '1.72rem', fontWeight: 800, marginBottom: 6, color: '#312e81' }}>
-            Learn Smarter. Shine Brighter. ✨
+          <h1 className="ln-serif" style={{ fontSize: '2.15rem', fontWeight: 600, lineHeight: 1.15, marginBottom: 10, color: '#F7F5EF' }}>
+            {student?.name ? `Welcome back, ${student.name}.` : 'Your Digital Academic Library.'}
           </h1>
-          <p style={{ color: '#4c1d95', maxWidth: 680, fontSize: '0.94rem', marginBottom: 12 }}>
-            Explore official textbooks, verified book-back answers, 2024–2026 previous public papers, and smart mock tests tailored to your board, class, and medium.
+          <p style={{ color: '#E1DDD2', maxWidth: 540, fontSize: '0.96rem', marginBottom: 20, lineHeight: 1.6 }}>
+            Curated Samacheer Kalvi cloth-bound volumes, verified chapter exercises, public examination archives, and distraction-free timed assessments.
           </p>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: '0.82rem' }}>
-            <span className="badge" style={{ background: '#dcfce7', color: '#166534' }}>🎯 Daily Goal: 60 min focus</span>
-            <span className="badge" style={{ background: '#fef3c7', color: '#92400e' }}>☕ Smart 10-min breaks</span>
-            <span className="badge" style={{ background: '#e0f2fe', color: '#075985' }}>📚 {selectedBoard} • {selectedStandard} • {selectedMedium}</span>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <button
+              className="btn"
+              style={{ background: '#F7F5EF', color: '#263B35', fontWeight: 700, borderRadius: 8, padding: '10px 20px', border: '1px solid #D4B999' }}
+              onClick={() => onNavigate('library')}
+            >
+              <BookOpen size={16} /> Browse 3D Library
+            </button>
+            <button
+              className="btn"
+              style={{ background: 'transparent', color: '#F7F5EF', border: '1px solid rgba(212,185,153,0.52)', borderRadius: 8, padding: '10px 18px', fontWeight: 600 }}
+              onClick={() => onNavigate('practice')}
+            >
+              <Sparkles size={16} /> Chapter Practice
+            </button>
           </div>
         </div>
-        <svg width="132" height="122" viewBox="0 0 130 120" aria-hidden="true" className="anime-float" style={{ flexShrink: 0 }}>
-          <circle cx="66" cy="60" r="50" fill="rgba(255,255,255,0.68)" />
-          <path d="M18 30 L21 22 L24 30 L32 33 L24 36 L21 44 L18 36 L10 33 Z" fill="#fbbf24" />
-          <path d="M108 24 L110 18 L112 24 L118 26 L112 28 L110 34 L108 28 L102 26 Z" fill="#ec4899" />
-          <circle cx="106" cy="86" r="5" fill="#5eead4" />
-          {/* Anime-inspired student mascot */}
-          <path d="M38 52 C36 24, 96 24, 94 52 L98 84 C84 92, 48 92, 34 84 Z" fill="#4c1d95" />
-          <ellipse cx="66" cy="54" rx="25" ry="22" fill="#fff1e6" />
-          <path d="M41 48 C48 32, 63 30, 68 42 C72 30, 86 34, 90 48 C81 40, 72 41, 66 46 C59 41, 49 41, 41 48 Z" fill="#6d28d9" />
-          <ellipse cx="50" cy="60" rx="5" ry="2.8" fill="#f9a8d4" opacity="0.75" />
-          <ellipse cx="82" cy="60" rx="5" ry="2.8" fill="#f9a8d4" opacity="0.75" />
-          <circle cx="56" cy="54" r="4" fill="#1e1b4b" />
-          <circle cx="76" cy="54" r="4" fill="#1e1b4b" />
-          <circle cx="57.4" cy="52.6" r="1.4" fill="#fff" />
-          <circle cx="77.4" cy="52.6" r="1.4" fill="#fff" />
-          <path d="M61 63 Q66 68 71 63" fill="none" stroke="#be185d" strokeWidth="2.4" strokeLinecap="round" />
-          <circle cx="40" cy="52" r="5.5" fill="#f472b6" />
-          <circle cx="92" cy="52" r="5.5" fill="#f472b6" />
-          {/* Sweater & cute open book */}
-          <path d="M44 82 Q66 74 88 82 L94 108 L38 108 Z" fill="#818cf8" />
-          <path d="M58 80 L66 89 L74 80" fill="#fff" />
-          <path d="M36 90 L66 96 L66 112 L36 106 Z" fill="#fef3c7" stroke="#f59e0b" strokeWidth="2" />
-          <path d="M96 90 L66 96 L66 112 L96 106 Z" fill="#ffffff" stroke="#a78bfa" strokeWidth="2" />
-        </svg>
+
+        {/* Floating 3D-inspired stacked hardcover books & brass accents */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, position: 'relative', zIndex: 2 }}>
+          <svg width="210" height="140" viewBox="0 0 210 140" aria-hidden="true" style={{ overflow: 'visible' }}>
+            <defs>
+              <linearGradient id="lnBookTop" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#A77B50" />
+                <stop offset="100%" stopColor="#7A5833" />
+              </linearGradient>
+              <linearGradient id="lnCapGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#6B2737" />
+                <stop offset="100%" stopColor="#4A1A25" />
+              </linearGradient>
+            </defs>
+            {/* Floating 3D stacked cloth-bound books */}
+            <g className="ln-float-slow">
+              <ellipse cx="105" cy="116" rx="58" ry="11" fill="rgba(15,23,18,0.34)" />
+              <path d="M52 78 L105 58 L158 78 L105 98 Z" fill="#F7F5EF" />
+              <path d="M52 78 L105 98 L105 110 L52 90 Z" fill="#263B35" />
+              <path d="M158 78 L105 98 L105 110 L158 90 Z" fill="#E8E3D8" />
+              <path d="M60 66 L105 49 L150 66 L105 83 Z" fill="url(#lnBookTop)" />
+              <path d="M60 66 L105 83 L105 91 L60 74 Z" fill="#5B3F25" />
+              <path d="M150 66 L105 83 L105 91 L150 74 Z" fill="#F2EBE0" />
+            </g>
+            {/* Subtle academic cap */}
+            <g className="ln-float-alt">
+              <polygon points="105,14 148,29 105,44 62,29" fill="url(#lnCapGrad)" stroke="#D4B999" strokeWidth="1.2" />
+              <path d="M82 36 L82 48 Q105 58 128 48 L128 36" fill="#2B1419" />
+              <line x1="146" y1="30" x2="152" y2="50" stroke="#D4B999" strokeWidth="2.2" strokeLinecap="round" />
+              <circle cx="152" cy="52" r="3.5" fill="#D4B999" />
+            </g>
+            {/* Brass medallion seals */}
+            <g className="ln-float-slow">
+              <circle cx="34" cy="54" r="17" fill="rgba(232,227,216,0.12)" stroke="#A77B50" strokeWidth="1.2" />
+              <ellipse cx="34" cy="54" rx="11" ry="4.5" fill="none" stroke="#D4B999" strokeWidth="1.4" transform="rotate(35 34 54)" />
+              <ellipse cx="34" cy="54" rx="11" ry="4.5" fill="none" stroke="#E8E3D8" strokeWidth="1.4" transform="rotate(-35 34 54)" />
+              <circle cx="34" cy="54" r="2.5" fill="#D4B999" />
+            </g>
+            <g className="ln-float-alt">
+              <circle cx="176" cy="60" r="16" fill="rgba(166,93,69,0.22)" stroke="#D4B999" strokeWidth="1.2" />
+              <text x="176" y="65" textAnchor="middle" fontSize="14" fill="#F7F5EF" fontFamily="Georgia, serif">§</text>
+            </g>
+          </svg>
+          <div
+            style={{
+              background: 'rgba(247,245,239,0.10)',
+              border: '1px solid rgba(212,185,153,0.34)',
+              borderRadius: 12,
+              padding: '10px 16px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+              fontSize: '0.8rem',
+            }}
+          >
+            <svg width="46" height="46" viewBox="0 0 46 46">
+              <circle cx="23" cy="23" r="18" fill="none" stroke="rgba(232,227,216,0.22)" strokeWidth="4.5" />
+              <circle
+                cx="23"
+                cy="23"
+                r="18"
+                fill="none"
+                stroke="#D4B999"
+                strokeWidth="4.5"
+                strokeLinecap="round"
+                strokeDasharray={`${(readyPct / 100) * 113.1} 113.1`}
+                transform="rotate(-90 23 23)"
+              />
+              <text x="23" y="27" textAnchor="middle" fontSize="11" fontWeight="700" fill="#F7F5EF">{readyPct}%</text>
+            </svg>
+            <div>
+              <div style={{ fontWeight: 700, color: '#F7F5EF' }}>
+                {readySubjectsCount}/{syllabusSubjects.length || 0} Subjects Ready
+              </div>
+              <div style={{ color: '#D4C8B4', fontSize: '0.74rem' }}>
+                {totalChaptersLoaded} chapters • {totalQuestionsLoaded.toLocaleString()} Qs • {totalPyqPapersLoaded} PYQs
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Quick-Access Academic Shortcut Tiles */}
+      <div className="ln-home-shortcuts ln-3d-stage">
+        <button
+          type="button"
+          className="ln-shortcut-tile"
+          style={{ background: 'linear-gradient(145deg, #5C3D2E 0%, #7A523B 100%)' }}
+          onClick={() => onNavigate('library')}
+        >
+          <div className="ln-shortcut-icon"><BookOpen size={20} /></div>
+          <div style={{ fontWeight: 700, fontSize: '1rem' }}>3D Subject Library</div>
+          <div style={{ fontSize: '0.77rem', color: '#ECE3D8' }}>Official Samacheer Kalvi volumes</div>
+        </button>
+        <button
+          type="button"
+          className="ln-shortcut-tile"
+          style={{ background: 'linear-gradient(145deg, #263B35 0%, #37534B 100%)' }}
+          onClick={() => onNavigate('practice')}
+        >
+          <div className="ln-shortcut-icon"><Sparkles size={20} /></div>
+          <div style={{ fontWeight: 700, fontSize: '1rem' }}>Chapter Practice</div>
+          <div style={{ fontSize: '0.77rem', color: '#DFE7E2' }}>Verified answers &amp; excerpts</div>
+        </button>
+        <button
+          type="button"
+          className="ln-shortcut-tile"
+          style={{ background: 'linear-gradient(145deg, #854534 0%, #A65D45 100%)' }}
+          onClick={() => onNavigate('mock-test')}
+        >
+          <div className="ln-shortcut-icon"><ClipboardCheck size={20} /></div>
+          <div style={{ fontWeight: 700, fontSize: '1rem' }}>Online Mock Test</div>
+          <div style={{ fontSize: '0.77rem', color: '#F3E5DE' }}>Timed exam &amp; instant grading</div>
+        </button>
+        <button
+          type="button"
+          className="ln-shortcut-tile"
+          style={{ background: 'linear-gradient(145deg, #7A5833 0%, #A77B50 100%)' }}
+          onClick={() => onNavigate('results')}
+        >
+          <div className="ln-shortcut-icon"><Award size={20} /></div>
+          <div style={{ fontWeight: 700, fontSize: '1rem' }}>Results &amp; Progress</div>
+          <div style={{ fontSize: '0.77rem', color: '#F4EDE2' }}>Score charts &amp; topic mastery</div>
+        </button>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
@@ -317,7 +439,7 @@ export default function StudentDashboard({
       {/* Search Permanent Textbook Library */}
       <div className="card">
         <h2 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Search size={19} color="#2563eb" /> Search Textbook Library & Previous-Year Questions
+          <Search size={19} color="#263B35" /> Search Textbook Library & Previous-Year Questions
         </h2>
         <p className="card-subtitle">
           Search across stored subjects, chapters, topics, textbook questions, and verified previous-year questions.
@@ -351,7 +473,7 @@ export default function StudentDashboard({
 
         {searchResults && (
           <div style={{ marginTop: 16 }}>
-            <div style={{ fontSize: '0.86rem', color: '#475569', marginBottom: 10 }}>
+            <div style={{ fontSize: '0.86rem', color: '#68665F', marginBottom: 10 }}>
               Found <strong>{searchResults.chapters.length}</strong> chapter(s) and{' '}
               <strong>{searchResults.questions.length}</strong> question(s) in{' '}
               {searchResults.board} {searchResults.standard}.
@@ -364,9 +486,9 @@ export default function StudentDashboard({
                     key={q.id}
                     style={{
                       padding: 12,
-                      border: '1px solid #dbe6f6',
+                      border: '1px solid #E1DDD2',
                       borderRadius: 10,
-                      background: '#f8fafc',
+                      background: '#F7F5EF',
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
@@ -403,10 +525,10 @@ export default function StudentDashboard({
       </div>
 
       {/* Step 1: Medium Selection (Tamil Nadu State Board Exclusive) */}
-      <div className="card" style={{ background: 'linear-gradient(120deg, #fff7ed 0%, #ffffff 55%, #f0fdfa 100%)', border: '1.5px solid #fed7aa' }}>
+      <div className="card" style={{ background: '#EEEAE0', border: '1px solid #E1DDD2' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
           <div>
-            <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#c2410c', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#A65D45', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
               Exclusively Tamil Nadu State Board (Samacheer Kalvi)
             </div>
             <h2 className="card-title" style={{ marginTop: 4, marginBottom: 2 }}>1. Choose Your Medium of Instruction</h2>
@@ -420,7 +542,7 @@ export default function StudentDashboard({
                 key={med}
                 type="button"
                 className={`btn btn-sm ${selectedMedium === med ? 'btn-primary' : 'btn-outline'}`}
-                style={selectedMedium === med ? { background: med === 'Tamil' ? '#0f766e' : '#6d28d9', borderColor: 'transparent', padding: '10px 18px', borderRadius: 12 } : { padding: '10px 18px', borderRadius: 12, background: '#fff' }}
+                style={selectedMedium === med ? { background: med === 'Tamil' ? '#6B2737' : '#263B35', borderColor: 'transparent', padding: '10px 18px', borderRadius: 10 } : { padding: '10px 18px', borderRadius: 10, background: '#FFFFFF' }}
                 onClick={() => {
                   setSelectedMedium(med);
                   setSelectedSubject('');
@@ -455,10 +577,10 @@ export default function StudentDashboard({
                   {isSelected ? <CheckCircle2 size={14} /> : <GraduationCap size={14} />}
                   {std.id} Standard
                 </div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 700, color: '#0b2545', marginBottom: 6 }}>
+                <div style={{ fontSize: '1.15rem', fontWeight: 700, color: '#1B2A26', marginBottom: 6 }}>
                   {std.title}
                 </div>
-                <p style={{ fontSize: '0.86rem', color: '#475569' }}>{std.desc}</p>
+                <p style={{ fontSize: '0.86rem', color: '#68665F' }}>{std.desc}</p>
               </button>
             );
           })}
@@ -490,8 +612,8 @@ export default function StudentDashboard({
             alignItems: 'center',
             padding: 12,
             borderRadius: 10,
-            background: '#f8fafc',
-            border: '1px solid #dbe6f6',
+            background: '#F7F5EF',
+            border: '1px solid #E1DDD2',
             marginBottom: 16,
           }}
         >
@@ -558,7 +680,7 @@ export default function StudentDashboard({
               </div>
             )}
             {discoverJob.result_summary?.truncated_docs?.length > 0 && (
-              <div style={{ fontSize: '0.8rem', color: '#92400e', background: '#fef3c7', padding: '6px 10px', borderRadius: 6 }}>
+              <div style={{ fontSize: '0.8rem', color: '#92400e', background: '#F2EBE0', padding: '6px 10px', borderRadius: 6 }}>
                 Large textbook notice:{' '}
                 {discoverJob.result_summary.truncated_docs
                   .map((d) => `${d.filename} (parsed ${d.pages_parsed}/${d.total_pages} pages)`)
@@ -566,8 +688,8 @@ export default function StudentDashboard({
               </div>
             )}
             {!TERMINAL_JOB_STATUSES.includes(discoverJob.status) && (
-              <div style={{ height: 6, background: '#dbeafe', borderRadius: 99, overflow: 'hidden' }}>
-                <div style={{ width: `${Math.max(5, discoverJob.progress_percent || 5)}%`, height: '100%', background: '#2563eb' }} />
+              <div style={{ height: 6, background: '#E8E3D8', borderRadius: 99, overflow: 'hidden' }}>
+                <div style={{ width: `${Math.max(5, discoverJob.progress_percent || 5)}%`, height: '100%', background: '#263B35' }} />
               </div>
             )}
           </div>
@@ -581,10 +703,12 @@ export default function StudentDashboard({
             syllabus, and question papers directly from official board portals.
           </div>
         ) : (
-          <div className="grid-3">
-            {syllabusSubjects.map((item) => {
+          <div className="ln-bookshelf-wood">
+            {syllabusSubjects.map((item, idx) => {
               const hasImported = item.chapter_count > 0 || item.question_count > 0 || item.syllabus_count > 0 || item.textbook_count > 0;
               const isActive = selectedSubject === item.subject;
+              const theme = getSubjectBookTheme(item.subject, idx);
+              const depthPx = item.question_count >= 250 ? 18 : item.question_count >= 120 ? 14 : item.chapter_count >= 5 ? 11 : 8;
               const statusLabel = hasImported
                 ? item.question_count > 0
                   ? 'Imported'
@@ -596,58 +720,65 @@ export default function StudentDashboard({
               return (
                 <div
                   key={item.subject}
-                  className="subject-card"
-                  style={
-                    isActive
-                      ? { borderColor: '#2563eb', background: '#eff6ff', borderWidth: 2 }
-                      : undefined
-                  }
+                  className="ln-3d-book"
+                  style={{ '--book-depth': `${depthPx}px`, ...(isActive ? { outline: '2px solid #A77B50', outlineOffset: 3 } : {}) }}
                 >
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                      <strong style={{ fontSize: '1.02rem', color: '#0b2545' }}>{item.subject}</strong>
-                      <span className={`badge ${item.question_count > 0 ? 'badge-green' : hasImported ? 'badge-blue' : 'badge-amber'}`}>
+                  <div className="ln-3d-book-cover" style={{ background: theme.cover, minHeight: 132 }}>
+                    <div className="ln-book-foil-frame" aria-hidden="true" />
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, position: 'relative', zIndex: 1 }}>
+                      <span style={{ fontSize: '0.67rem', fontWeight: 700, padding: '2px 8px', borderRadius: 3, border: '1px solid rgba(212,185,153,0.45)', color: '#F2EBE0', letterSpacing: '0.04em' }}>
                         {statusLabel}
                       </span>
+                      <span style={{ fontSize: '0.7rem', fontWeight: 600, color: '#E1DDD2' }}>
+                        {item.chapter_count} Ch • {item.question_count} Qs
+                      </span>
                     </div>
-                    <div style={{ fontSize: '0.8rem', color: '#475569', marginTop: 6, lineHeight: 1.5 }}>
-                      <div>Syllabus: <strong>{item.syllabus_count || 0}</strong> • Textbooks: <strong>{item.textbook_count || 0}</strong> • Chapters: <strong>{item.chapter_count}</strong></div>
-                      <div>Textbook Qs: <strong>{item.textbook_question_count || 0}</strong> • PYQ Papers: <strong>{item.pyq_paper_count || 0}</strong> • PYQ Qs: <strong>{item.pyq_count || 0}</strong></div>
-                      <div>Sample Qs: <strong>{item.sample_question_count || 0}</strong>{item.ai_question_count > 0 ? <> • AI Qs: <strong>{item.ai_question_count}</strong></> : null}</div>
+                    <div style={{ position: 'relative', zIndex: 1 }}>
+                      <div className="ln-book-title-serif" style={{ fontSize: '1.24rem', lineHeight: 1.18, color: '#F7F5EF' }}>{item.subject}</div>
+                      <div style={{ fontSize: '0.73rem', color: '#E8E3D8', marginTop: 3 }}>{theme.tagline}</div>
+                    </div>
+                    <span className="ln-book-emblem" aria-hidden="true">{theme.emblem}</span>
+                    <span className="ln-book-ribbon" aria-hidden="true" style={{ background: theme.spine === '#3F151F' ? '#A77B50' : '#A65D45' }} />
+                  </div>
+                  <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div style={{ fontSize: '0.78rem', color: '#68665F', lineHeight: 1.48 }}>
+                      <div>Syllabus: <strong>{item.syllabus_count || 0}</strong> • Textbooks: <strong>{item.textbook_count || 0}</strong> • PYQ Papers: <strong>{item.pyq_paper_count || 0}</strong></div>
+                      <div>Textbook Qs: <strong>{item.textbook_question_count || 0}</strong> • PYQ Qs: <strong>{item.pyq_count || 0}</strong>{item.ai_question_count > 0 ? <> • AI: <strong>{item.ai_question_count}</strong></> : null}</div>
                       {item.source_domains?.length > 0 && (
-                        <div style={{ fontSize: '0.74rem', color: '#1d4ed8', marginTop: 2 }}>
+                        <div style={{ fontSize: '0.72rem', color: theme.ink, fontWeight: 600, marginTop: 2 }}>
                           Source: {item.source_domains.slice(0, 2).join(', ')}
                         </div>
                       )}
                       {item.last_checked_at && (
-                        <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                        <div style={{ fontSize: '0.7rem', color: '#68665F' }}>
                           Last checked: {new Date(item.last_checked_at).toLocaleString()}
                         </div>
                       )}
                     </div>
-                  </div>
 
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    <button
-                      className="btn btn-primary btn-sm"
-                      disabled={item.chapter_count === 0 && item.question_count === 0}
-                      onClick={() => {
-                        setSelectedSubject(item.subject);
-                        onNavigate('practice');
-                      }}
-                    >
-                      <BookOpen size={14} /> {item.chapter_count > 0 || item.question_count > 0 ? 'Practice' : 'No Data Yet'}
-                    </button>
-                    <button
-                      className="btn btn-outline btn-sm"
-                      disabled={item.question_count === 0}
-                      onClick={() => {
-                        setSelectedSubject(item.subject);
-                        onNavigate('mock-test');
-                      }}
-                    >
-                      <ClipboardCheck size={14} /> {item.question_count > 0 ? 'Mock Test' : 'No Qs Yet'}
-                    </button>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <button
+                        className="btn btn-primary btn-sm"
+                        style={{ background: theme.cover }}
+                        disabled={item.chapter_count === 0 && item.question_count === 0}
+                        onClick={() => {
+                          setSelectedSubject(item.subject);
+                          onNavigate('practice');
+                        }}
+                      >
+                        <BookOpen size={14} /> {item.chapter_count > 0 || item.question_count > 0 ? 'Practice' : 'No Data Yet'}
+                      </button>
+                      <button
+                        className="btn btn-outline btn-sm"
+                        disabled={item.question_count === 0}
+                        onClick={() => {
+                          setSelectedSubject(item.subject);
+                          onNavigate('mock-test');
+                        }}
+                      >
+                        <ClipboardCheck size={14} /> {item.question_count > 0 ? 'Mock Test' : 'No Qs Yet'}
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -656,7 +787,7 @@ export default function StudentDashboard({
         )}
 
         {officialLinks.length > 0 && (
-          <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid #dbe6f6' }}>
+          <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid #E1DDD2' }}>
             <div className="form-label" style={{ marginBottom: 6 }}>
               Verified Official &amp; Guide Resource Links (Tamil Nadu State Board {selectedStandard})
             </div>
@@ -682,11 +813,11 @@ export default function StudentDashboard({
       {/* Student Profile Sync Card */}
       <div className="card">
         <h2 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <UserCheck size={20} color="#2563eb" /> Student Profile (10th / 11th / 12th)
+          <UserCheck size={20} color="#263B35" /> Student Profile (10th / 11th / 12th)
         </h2>
         {student ? (
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginTop: 8 }}>
-            <div style={{ fontSize: '0.92rem', color: '#334155' }}>
+            <div style={{ fontSize: '0.92rem', color: '#292B29' }}>
               Signed in as <strong>{student.name}</strong> ({student.email || 'no email'}) —{' '}
               <strong>{student.board}</strong> • <strong>{student.standard}</strong> • {student.medium} Medium
               {student.academic_group ? ` • ${student.academic_group}` : ''}

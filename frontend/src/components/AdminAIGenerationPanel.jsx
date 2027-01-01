@@ -130,11 +130,11 @@ export default function AdminAIGenerationPanel({ onGenerated }) {
     job.target_limit > 0 ? Math.min(100, Math.round(((job.processed || 0) / job.target_limit) * 100)) : 0;
 
   return (
-    <div className="card" style={{ border: '1.5px solid #c4b5fd', background: 'linear-gradient(135deg, #f5f3ff 0%, #ffffff 65%)' }}>
+    <div className="card" style={{ border: '1.5px solid #E1DDD2', background: 'linear-gradient(135deg, #F7F5EF 0%, #ffffff 65%)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <div>
-          <h3 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#4c1d95', marginBottom: 2 }}>
-            <Sparkles size={20} color="#7c3aed" /> AI Answer Generation (Gemini Batch Engine)
+          <h3 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#1B2A26', marginBottom: 2 }}>
+            <Sparkles size={20} color="#263B35" /> AI Answer Generation (Gemini Batch Engine)
           </h3>
           <p className="card-subtitle" style={{ marginBottom: 0 }}>
             Generates syllabus-aligned, marks-based answers for unanswered questions using <strong>{status?.model || 'gemini'}</strong>.
@@ -153,27 +153,27 @@ export default function AdminAIGenerationPanel({ onGenerated }) {
 
       {/* Live real DB counters */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: 10, marginTop: 14 }}>
-        <div style={{ padding: 10, borderRadius: 10, background: '#fff', border: '1px solid #e2e8f0' }}>
-          <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>Total Questions</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a' }}>{counts.total_questions ?? '—'}</div>
+        <div style={{ padding: 10, borderRadius: 10, background: '#fff', border: '1px solid #E1DDD2' }}>
+          <div style={{ fontSize: '0.72rem', color: '#68665F', fontWeight: 600 }}>Total Questions</div>
+          <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#292B29' }}>{counts.total_questions ?? '—'}</div>
         </div>
         <div style={{ padding: 10, borderRadius: 10, background: '#fff', border: '1px solid #fecaca' }}>
           <div style={{ fontSize: '0.72rem', color: '#b91c1c', fontWeight: 600 }}>Remaining Unanswered</div>
           <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#b91c1c' }}>{counts.remaining_unanswered ?? '—'}</div>
         </div>
-        <div style={{ padding: 10, borderRadius: 10, background: '#fff', border: '1px solid #ddd6fe' }}>
-          <div style={{ fontSize: '0.72rem', color: '#6d28d9', fontWeight: 600 }}>AI-Generated Answers</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#6d28d9' }}>{counts.ai_generated ?? '—'}</div>
+        <div style={{ padding: 10, borderRadius: 10, background: '#fff', border: '1px solid #E1DDD2' }}>
+          <div style={{ fontSize: '0.72rem', color: '#263B35', fontWeight: 600 }}>AI-Generated Answers</div>
+          <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#263B35' }}>{counts.ai_generated ?? '—'}</div>
         </div>
         <div style={{ padding: 10, borderRadius: 10, background: '#fff', border: '1px solid #bbf7d0' }}>
-          <div style={{ fontSize: '0.72rem', color: '#047857', fontWeight: 600 }}>Verified (Official/Guide)</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#047857' }}>{counts.existing_verified ?? '—'}</div>
+          <div style={{ fontSize: '0.72rem', color: '#263B35', fontWeight: 600 }}>Verified (Official/Guide)</div>
+          <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#263B35' }}>{counts.existing_verified ?? '—'}</div>
         </div>
-        <div style={{ padding: 10, borderRadius: 10, background: '#fff', border: '1px solid #fde68a' }}>
-          <div style={{ fontSize: '0.72rem', color: '#b45309', fontWeight: 600 }}>Pending Review</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#b45309' }}>{counts.pending_review ?? '—'}</div>
+        <div style={{ padding: 10, borderRadius: 10, background: '#fff', border: '1px solid #DECBB0' }}>
+          <div style={{ fontSize: '0.72rem', color: '#7A5833', fontWeight: 600 }}>Pending Review</div>
+          <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#7A5833' }}>{counts.pending_review ?? '—'}</div>
         </div>
-        <div style={{ padding: 10, borderRadius: 10, background: '#fff', border: '1px solid #fed7aa' }}>
+        <div style={{ padding: 10, borderRadius: 10, background: '#fff', border: '1px solid #D7C0A8' }}>
           <div style={{ fontSize: '0.72rem', color: '#c2410c', fontWeight: 600 }}>Generation Failures</div>
           <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#c2410c' }}>{counts.generation_failures ?? 0}</div>
         </div>
@@ -241,7 +241,7 @@ export default function AdminAIGenerationPanel({ onGenerated }) {
       </div>
 
       {connMsg && (
-        <div className="alert" style={{ marginTop: 10, background: '#f8fafc', border: '1px solid #cbd5e1', color: '#0f172a', fontSize: '0.84rem' }}>
+        <div className="alert" style={{ marginTop: 10, background: '#F7F5EF', border: '1px solid #D5CFC2', color: '#292B29', fontSize: '0.84rem' }}>
           {connMsg}
         </div>
       )}
@@ -254,21 +254,21 @@ export default function AdminAIGenerationPanel({ onGenerated }) {
 
       {/* Real-time progress bar */}
       {job.status && job.status !== 'idle' && (
-        <div style={{ marginTop: 14, padding: 12, borderRadius: 10, background: '#ffffff', border: '1px solid #e2e8f0' }}>
+        <div style={{ marginTop: 14, padding: 12, borderRadius: 10, background: '#ffffff', border: '1px solid #E1DDD2' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
             <span>
               <strong>Status:</strong>{' '}
               <span className={`badge ${job.status === 'completed' ? 'badge-green' : job.status === 'running' ? 'badge-blue' : 'badge-amber'}`}>
                 {job.status}
               </span>
-              {job.current_label && <span style={{ marginLeft: 8, color: '#475569' }}>{job.current_label}</span>}
+              {job.current_label && <span style={{ marginLeft: 8, color: '#68665F' }}>{job.current_label}</span>}
             </span>
-            <span style={{ fontWeight: 700, color: '#4c1d95' }}>
+            <span style={{ fontWeight: 700, color: '#1B2A26' }}>
               {job.processed || 0} / {job.target_limit || 0} ({pct}%) • OK: {job.generated_ok || 0} • Retried: {job.retried_ok || 0} • Failed: {job.failed_count || 0}
             </span>
           </div>
-          <div style={{ height: 10, borderRadius: 999, background: '#e2e8f0', overflow: 'hidden' }}>
-            <div style={{ width: `${pct}%`, height: '100%', background: 'linear-gradient(90deg, #7c3aed, #2563eb)', transition: 'width 0.3s ease' }} />
+          <div style={{ height: 10, borderRadius: 999, background: '#E1DDD2', overflow: 'hidden' }}>
+            <div style={{ width: `${pct}%`, height: '100%', background: 'linear-gradient(90deg, #263B35, #263B35)', transition: 'width 0.3s ease' }} />
           </div>
           {job.last_error && (
             <div style={{ marginTop: 6, fontSize: '0.78rem', color: '#b91c1c' }}>
@@ -280,14 +280,14 @@ export default function AdminAIGenerationPanel({ onGenerated }) {
 
       {/* Recent generated samples */}
       {Array.isArray(job.recent_generated) && job.recent_generated.length > 0 && (
-        <div style={{ marginTop: 12, maxHeight: 190, overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: 10, background: '#fff', padding: 10 }}>
-          <div style={{ fontWeight: 700, fontSize: '0.8rem', color: '#475569', marginBottom: 6 }}>
+        <div style={{ marginTop: 12, maxHeight: 190, overflowY: 'auto', border: '1px solid #E1DDD2', borderRadius: 10, background: '#fff', padding: 10 }}>
+          <div style={{ fontWeight: 700, fontSize: '0.8rem', color: '#68665F', marginBottom: 6 }}>
             Recent AI-Generated Answers (latest {job.recent_generated.length})
           </div>
           {job.recent_generated.slice(0, 6).map((item) => (
-            <div key={item.question_id} style={{ fontSize: '0.78rem', padding: '5px 0', borderBottom: '1px solid #f1f5f9' }}>
+            <div key={item.question_id} style={{ fontSize: '0.78rem', padding: '5px 0', borderBottom: '1px solid #EEEAE0' }}>
               <strong>Q#{item.question_id}</strong> ({item.standard} {item.medium} {item.subject}, {item.marks}m, {item.question_type}):{' '}
-              <span style={{ color: '#047857' }}>{item.answer_preview}</span>
+              <span style={{ color: '#263B35' }}>{item.answer_preview}</span>
             </div>
           ))}
         </div>

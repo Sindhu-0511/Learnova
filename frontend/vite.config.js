@@ -12,4 +12,18 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('mathlive')) return 'mathlive-vendor';
+            if (id.includes('lucide-react')) return 'icons-vendor';
+            if (id.includes('react-dom') || id.includes('/react/')) return 'react-vendor';
+          }
+          return undefined;
+        },
+      },
+    },
+  },
 })

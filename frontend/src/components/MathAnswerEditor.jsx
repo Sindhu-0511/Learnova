@@ -82,15 +82,15 @@ export default function MathAnswerEditor({ value = '', onChange, disabled = fals
           padding: '10px 12px',
           fontSize: '1.12rem',
           borderRadius: '10px',
-          border: '1px solid #cbd5e1',
-          background: disabled ? '#f8fafc' : '#ffffff',
+          border: '1px solid #D5CFC2',
+          background: disabled ? '#F7F5EF' : '#ffffff',
           display: 'block',
         }}
       >
         {value}
       </math-field>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: '#475569', marginTop: 6, flexWrap: 'wrap', gap: 6 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: '#68665F', marginTop: 6, flexWrap: 'wrap', gap: 6 }}>
         <span>LaTeX preview: <code>{value || '(empty)'}</code></span>
         {!disabled && value && (
           <button

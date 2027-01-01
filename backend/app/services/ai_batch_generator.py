@@ -36,9 +36,12 @@ from app.services.answer_retrieval import (
     validate_answer_for_question,
 )
 from app.services.rag_engine import (
+    _is_gemini_in_cooldown,
     _mark_gemini_quota_exhausted,
     get_ai_quota_status,
+    get_secondary_provider_info,
     has_ai_credentials,
+    has_secondary_ai_configured,
     is_ai_temporarily_unavailable,
     retrieve_relevant_chunks,
 )
@@ -185,6 +188,9 @@ def get_eligible_unanswered_query(
         ),
         Question.question_type != "grammar_note",
         func.coalesce(Question.encoding_status, "valid") != "needs_review",
+        ~func.coalesce(Question.extraction_issues, "").contains("incomplete_mcq_options"),
+        ~func.coalesce(Question.extraction_issues, "").contains("duplicate_mcq_options"),
+        ~func.coalesce(Question.extraction_issues, "").contains("short_fragment_review"),
         Question.subject != "General",
         func.length(func.trim(func.coalesce(Question.question_text, ""))) >= 10,
     )
@@ -244,13 +250,68 @@ def get_generation_dashboard_status(db: Session) -> dict:
     }
 
 
+def _verify_secondary_connection() -> Optional[dict]:
+    sec = get_secondary_provider_info()
+    if not sec:
+        return None
+    url = f"{sec['base_url']}/chat/completions"
+    headers = {"Authorization": f"Bearer {sec['api_key']}"} if sec["api_key"] else {}
+    payload = {
+        "model": sec["model"],
+        "messages": [{"role": "user", "content": "Reply with OK"}],
+        "max_tokens": 5,
+    }
+    try:
+        r = httpx.post(url, headers=headers, json=payload, timeout=15.0)
+        if r.status_code == 200:
+            return {
+                "ok": True,
+                "provider": sec["provider"],
+                "model": sec["model"],
+                "status_code": 200,
+                "message": f"Connected to secondary provider {sec['provider']} ({sec['model']}).",
+            }
+        return {
+            "ok": False,
+            "provider": sec["provider"],
+            "model": sec["model"],
+            "status_code": r.status_code,
+            "message": f"Secondary provider {sec['provider']} returned HTTP {r.status_code}.",
+        }
+    except Exception as exc:
+        return {
+            "ok": False,
+            "provider": sec["provider"],
+            "model": sec["model"],
+            "status_code": 0,
+            "message": f"Secondary provider error: {type(exc).__name__}",
+        }
+
+
 def verify_gemini_connection() -> dict:
-    """Safe pre-flight check against configured Gemini model (never exposes API key!)."""
+    """Safe pre-flight check against configured primary (Gemini) or secondary provider (never exposes API keys!)."""
     if settings.AI_PROVIDER.lower() != "gemini":
-        return {"ok": False, "provider": settings.AI_PROVIDER, "message": "AI_PROVIDER is not set to gemini."}
+        sec_res = _verify_secondary_connection()
+        if sec_res and sec_res.get("ok"):
+            return sec_res
+        return {"ok": False, "provider": settings.AI_PROVIDER, "message": "AI_PROVIDER is not set to gemini and no healthy secondary provider is configured."}
     key = settings.GEMINI_API_KEY.strip()
     if not key:
+        sec_res = _verify_secondary_connection()
+        if sec_res and sec_res.get("ok"):
+            return sec_res
         return {"ok": False, "provider": "gemini", "message": "GEMINI_API_KEY is missing in backend/.env."}
+    if _is_gemini_in_cooldown():
+        sec_res = _verify_secondary_connection()
+        if sec_res and sec_res.get("ok"):
+            return sec_res
+        return {
+            "ok": False,
+            "provider": "gemini",
+            "model": settings.GEMINI_MODEL,
+            "status_code": 429,
+            "message": "Gemini quota cooldown active (HTTP 429). Configure SECONDARY_AI_* or wait for quota reset.",
+        }
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{settings.GEMINI_MODEL}:generateContent"
     payload = {"contents": [{"parts": [{"text": "Reply with OK"}]}]}
     try:
@@ -265,6 +326,9 @@ def verify_gemini_connection() -> dict:
             }
         if r.status_code == 429:
             _mark_gemini_quota_exhausted("HTTP 429 pre-flight check")
+            sec_res = _verify_secondary_connection()
+            if sec_res and sec_res.get("ok"):
+                return sec_res
             return {
                 "ok": False,
                 "provider": "gemini",
@@ -402,7 +466,61 @@ def validate_ai_generated_answer(q: Question, ans_text: str, explanation: str) -
     return True, cleaned, "ok"
 
 
-def _call_gemini_sync(sys_prompt: str, user_prompt: str, max_retries: int = 4) -> tuple[Optional[dict], int, str]:
+def _call_secondary_sync(sys_prompt: str, user_prompt: str, max_retries: int = 2) -> tuple[Optional[dict], int, str, str]:
+    """Call configured secondary OpenAI-compatible provider (openai, groq, openrouter, ollama)."""
+    sec = get_secondary_provider_info()
+    if not sec:
+        return None, 0, "secondary_not_configured", ""
+    url = f"{sec['base_url']}/chat/completions"
+    headers = {"Authorization": f"Bearer {sec['api_key']}"} if sec["api_key"] else {}
+    payload = {
+        "model": sec["model"],
+        "temperature": 0.2,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": sys_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+    }
+    label = f"{sec['provider'].title()} AI-Generated Suggested Answer ({sec['model']})"
+    backoff = 4.0
+    for attempt in range(max_retries + 1):
+        try:
+            r = httpx.post(url, headers=headers, json=payload, timeout=45.0)
+            if r.status_code == 200:
+                data = r.json()
+                raw_text = data["choices"][0]["message"]["content"]
+                return json.loads(raw_text), 200, "", label
+            if r.status_code == 429 and attempt < max_retries:
+                time.sleep(backoff)
+                backoff = min(32.0, backoff * 2)
+                continue
+            return None, r.status_code, f"{sec['provider']} HTTP {r.status_code}", label
+        except json.JSONDecodeError:
+            return None, 200, "invalid_json_response", label
+        except Exception as exc:
+            if attempt < 1:
+                time.sleep(3.0)
+                continue
+            return None, 0, f"{type(exc).__name__}", label
+    return None, 429, f"{sec['provider']} quota exhausted (HTTP 429)", label
+
+
+def _call_provider_sync(sys_prompt: str, user_prompt: str, max_retries: int = 3) -> tuple[Optional[dict], int, str, str]:
+    """Unified provider call: primary Gemini (respecting cooldown + backoff) with optional secondary fallback."""
+    if settings.AI_PROVIDER.lower() == "gemini" and has_ai_credentials() and not _is_gemini_in_cooldown():
+        parsed, code, err = _call_gemini_sync(sys_prompt, user_prompt, max_retries=max_retries)
+        if code == 200 and parsed:
+            return parsed, 200, "", f"Gemini AI-Generated Suggested Answer ({settings.GEMINI_MODEL})"
+        if code == 429 and has_secondary_ai_configured():
+            return _call_secondary_sync(sys_prompt, user_prompt)
+        return parsed, code, err, f"Gemini AI-Generated Suggested Answer ({settings.GEMINI_MODEL})"
+    if has_secondary_ai_configured():
+        return _call_secondary_sync(sys_prompt, user_prompt)
+    return None, 429 if _is_gemini_in_cooldown() else 0, "Gemini quota exhausted (HTTP 429)" if _is_gemini_in_cooldown() else "No AI provider configured", ""
+
+
+def _call_gemini_sync(sys_prompt: str, user_prompt: str, max_retries: int = 3) -> tuple[Optional[dict], int, str]:
     """Call Gemini with exponential backoff on HTTP 429. Never logs or leaks API key!"""
     key = settings.GEMINI_API_KEY.strip()
     if not key:
@@ -444,6 +562,7 @@ def generate_single_question_answer(db: Session, q: Question) -> tuple[bool, str
     if (q.verification_status or "") in _PROTECTED_STATUSES:
         return False, "protected_verified", {}
 
+    is_pyq = (q.question_category or "") == "previous_year"
     chunks = retrieve_relevant_chunks(
         db=db,
         board=q.board,
@@ -451,15 +570,17 @@ def generate_single_question_answer(db: Session, q: Question) -> tuple[bool, str
         medium=q.medium,
         subject=q.subject,
         query=q.question_text,
-        chapter_id=q.chapter_id,
-        top_k=3,
+        chapter_id=(None if is_pyq else q.chapter_id),
+        top_k=4,
+        allow_cross_chapter=True,
+        allow_cross_standard_language_fallback=True,
     )
     rag_ctx = "\n".join(c.content for c in chunks)
 
     retry_reason = ""
     for attempt in range(2):
         sys_p, usr_p = _build_prompts(q, rag_ctx, retry_reason=retry_reason)
-        parsed, status_code, err = _call_gemini_sync(sys_p, usr_p)
+        parsed, status_code, err, source_label = _call_provider_sync(sys_p, usr_p)
         if status_code == 429:
             return False, "quota_429", {"error": err}
         if not parsed:
@@ -480,13 +601,13 @@ def generate_single_question_answer(db: Session, q: Question) -> tuple[bool, str
             marking_scheme=ms,
             answer_source_type="ai_assisted",
             answer_source_url=None,
-            answer_source_label=f"Gemini AI-Generated Suggested Answer ({settings.GEMINI_MODEL})",
+            answer_source_label=source_label or f"AI-Generated Suggested Answer ({settings.GEMINI_MODEL})",
             verification_status=LABEL_AI_ASSISTED,
             extraction_confidence=0.82,
-            match_method="gemini_batch_validated_solver",
+            match_method="ai_batch_validated_solver",
             is_approved=None,
             log_status="ok",
-            log_details=f"Batch-generated via {settings.GEMINI_MODEL} (attempt {attempt + 1}, {q.marks}m, {q.subject}).",
+            log_details=f"Batch-generated via {source_label} (attempt {attempt + 1}, {q.marks}m, {q.subject}).",
             commit=True,
         )
         return True, ("retried_ok" if attempt > 0 else "ok"), {

@@ -154,6 +154,12 @@ async def start_mock_test(
         # Exclude reference-only grammar explanation notes from timed exam auto-selection
         q = q.filter(Question.question_type != "grammar_note")
 
+    # Exclude MCQs explicitly flagged as incomplete or duplicate options during Phase 5 QA
+    q = q.filter(
+        ~func.coalesce(Question.extraction_issues, "").contains("incomplete_mcq_options"),
+        ~func.coalesce(Question.extraction_issues, "").contains("duplicate_mcq_options"),
+    )
+
     pool = q.all()
     if not pool:
         now_utc = datetime.now(timezone.utc)

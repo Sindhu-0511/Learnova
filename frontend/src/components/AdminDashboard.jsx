@@ -400,7 +400,26 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+    <div className="ln-page-enter" style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+      <div className="ln-admin-hero">
+        <div>
+          <div style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#D4B999' }}>
+            Learnova AI • Admin Analytics Console
+          </div>
+          <h2 style={{ fontSize: '1.46rem', fontWeight: 900, marginTop: 4 }}>
+            Content Pipeline, Verification &amp; Coverage Control
+          </h2>
+          <p style={{ fontSize: '0.86rem', color: '#D5CFC2', marginTop: 3 }}>
+            Real-time database telemetry, SCERT/DGE resource imports, quality checks, and AI answer generation.
+          </p>
+        </div>
+        {qualityReport && (
+          <div style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.22)', borderRadius: 14, padding: '10px 16px', fontSize: '0.8rem' }}>
+            <div>Total Stored Qs: <strong>{qualityReport.total_questions?.toLocaleString() || 0}</strong></div>
+            <div style={{ color: '#DECBB0' }}>Needs Review: <strong>{qualityReport.encoding_needs_review || 0}</strong></div>
+          </div>
+        )}
+      </div>
       {initialSection === 'students' && (
         <div className="card">
           <h3 className="card-title">Student Management ({adminStudents.length})</h3>
@@ -438,17 +457,17 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
           <h3 className="card-title">Pending Evaluation Reviews ({answerReviews.length})</h3>
           <p className="card-subtitle">Handwritten or ambiguous descriptive answers flagged for admin review.</p>
           {answerReviews.length === 0 ? (
-            <div style={{ padding: 20, color: '#64748b' }}>No answers currently awaiting manual review.</div>
+            <div style={{ padding: 20, color: '#68665F' }}>No answers currently awaiting manual review.</div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 12 }}>
               {answerReviews.map((rev) => (
-                <div key={rev.id} style={{ border: '1px solid #e2e8f0', borderRadius: 12, padding: 14 }}>
+                <div key={rev.id} style={{ border: '1px solid #E1DDD2', borderRadius: 12, padding: 14 }}>
                   <div style={{ fontWeight: 700 }}>{rev.subject} • {rev.student_name} • Max {rev.max_marks} mark(s)</div>
-                  <div style={{ fontSize: '0.86rem', color: '#334155', marginTop: 4 }}>{rev.question_text}</div>
-                  <div style={{ fontSize: '0.82rem', color: '#475569', marginTop: 6 }}>
+                  <div style={{ fontSize: '0.86rem', color: '#292B29', marginTop: 4 }}>{rev.question_text}</div>
+                  <div style={{ fontSize: '0.82rem', color: '#68665F', marginTop: 6 }}>
                     <strong>Answer:</strong> {rev.student_answer || rev.extracted_handwriting_text || '(handwritten image)'}
                   </div>
-                  <div style={{ fontSize: '0.8rem', color: '#b45309', marginTop: 4 }}>{rev.reason} (Proposed: {rev.proposed_marks})</div>
+                  <div style={{ fontSize: '0.8rem', color: '#7A5833', marginTop: 4 }}>{rev.reason} (Proposed: {rev.proposed_marks})</div>
                   <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} onClick={() => handleResolveReview(rev)}>
                     Approve / Override Marks
                   </button>
@@ -473,45 +492,88 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
 
       {/* Admin KPI & Automatic Import Status Dashboard */}
       {stats && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div className="grid-4">
-            <div className="card">
-              <div style={{ fontSize: '0.82rem', color: '#475569', fontWeight: 600 }}>Resources Discovered</div>
-              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#1d4ed8', marginTop: 4 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="grid-4 ln-3d-stage">
+            <div className="ln-kpi-3d" style={{ background: 'linear-gradient(145deg, #1B2A26 0%, #263B35 100%)' }}>
+              <div style={{ fontSize: '0.78rem', color: '#D4C8B4', fontWeight: 600 }}>Resources Discovered</div>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: 4, color: '#F7F5EF' }}>
                 {stats.resources_discovered || 0}
               </div>
-              <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: 4 }}>
+              <div style={{ fontSize: '0.73rem', color: '#E2DCD0', marginTop: 4 }}>
                 Official: {stats.official_resources || 0} • Secondary: {stats.secondary_resources || 0}
               </div>
             </div>
-            <div className="card">
-              <div style={{ fontSize: '0.82rem', color: '#475569', fontWeight: 600 }}>PDFs Processed / Review</div>
-              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0b2545', marginTop: 4 }}>
-                {stats.completed_pdfs} <span style={{ fontSize: '0.95rem', color: '#b45309' }}>/ {stats.review_pdfs || 0} review</span>
+            <div className="ln-kpi-3d" style={{ background: 'linear-gradient(145deg, #263B35 0%, #526B50 100%)' }}>
+              <div style={{ fontSize: '0.78rem', color: '#DCE3EA', fontWeight: 600 }}>PDFs Processed / Review</div>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: 4, color: '#F7F5EF' }}>
+                {stats.completed_pdfs} <span style={{ fontSize: '0.92rem', color: '#E2C59B' }}>/ {stats.review_pdfs || 0}</span>
               </div>
-              <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: 4 }}>
+              <div style={{ fontSize: '0.73rem', color: '#DCE3EA', marginTop: 4 }}>
                 Quarantined: {stats.quarantined_pdfs || 0} • Waiting: {stats.waiting_pdfs || 0}
               </div>
             </div>
-            <div className="card">
-              <div style={{ fontSize: '0.82rem', color: '#475569', fontWeight: 600 }}>Verified Questions & PYQs</div>
-              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#047857', marginTop: 4 }}>
-                {stats.total_questions} <span style={{ fontSize: '0.95rem', color: '#64748b' }}>({stats.total_chapters} ch)</span>
+            <div className="ln-kpi-3d" style={{ background: 'linear-gradient(145deg, #7A5833 0%, #A77B50 100%)' }}>
+              <div style={{ fontSize: '0.78rem', color: '#F5EDE1', fontWeight: 600 }}>Questions &amp; PYQs</div>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: 4, color: '#F7F5EF' }}>
+                {stats.total_questions} <span style={{ fontSize: '0.9rem', opacity: 0.92 }}>({stats.total_chapters} ch)</span>
               </div>
-              <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: 4 }}>
+              <div style={{ fontSize: '0.73rem', color: '#F5EDE1', marginTop: 4 }}>
                 PYQs: {stats.total_pyqs || 0} • Sample Papers: {stats.total_sample_questions || 0}
               </div>
             </div>
-            <div className="card">
-              <div style={{ fontSize: '0.82rem', color: '#475569', fontWeight: 600 }}>Failed Downloads / Processing</div>
-              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: (stats.failed_downloads || 0) + (stats.failed_pdfs || 0) > 0 ? '#b91c1c' : '#475569', marginTop: 4 }}>
+            <div
+              className="ln-kpi-3d"
+              style={{
+                background:
+                  (stats.failed_downloads || 0) + (stats.failed_pdfs || 0) > 0
+                    ? 'linear-gradient(145deg, #7A4231 0%, #A65D45 100%)'
+                    : 'linear-gradient(145deg, #292B29 0%, #424642 100%)',
+              }}
+            >
+              <div style={{ fontSize: '0.78rem', color: '#F3E5DE', fontWeight: 600 }}>Failed Downloads / Processing</div>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: 4, color: '#F7F5EF' }}>
                 {stats.failed_downloads || 0} / {stats.failed_pdfs || 0}
               </div>
-              <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: 4 }}>
+              <div style={{ fontSize: '0.73rem', color: '#F3E5DE', marginTop: 4 }}>
                 Last update: {stats.last_fetch_at ? new Date(stats.last_fetch_at).toLocaleString() : 'Never'}
               </div>
             </div>
           </div>
+
+          {/* Real Answer Coverage Visual Bar Chart */}
+          {qualityReport?.answer_status_counts && qualityReport.total_questions > 0 && (() => {
+            const counts = qualityReport.answer_status_counts;
+            const tot = Math.max(1, qualityReport.total_questions);
+            const off = (counts['Officially verified'] || 0) + (counts['Textbook verified'] || 0);
+            const guide = counts['Teacher/guide verified'] || 0;
+            const ai = counts['AI-generated suggested answer'] || 0;
+            const unavail = counts['Answer unavailable'] || 0;
+            const pct = (n) => ((n / tot) * 100).toFixed(1);
+            return (
+              <div className="ln-glass-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>
+                  <div style={{ fontWeight: 700, color: '#263B35', fontSize: '0.96rem' }}>
+                    Live Question &amp; Answer Coverage Chart
+                  </div>
+                  <div style={{ fontSize: '0.8rem', color: '#5A5C56' }}>
+                    Covered: <strong>{(((off + guide + ai) / tot) * 100).toFixed(1)}%</strong> ({(off + guide + ai).toLocaleString()} / {tot.toLocaleString()})
+                  </div>
+                </div>
+                <div className="ln-coverage-bar" role="img" aria-label="Answer coverage breakdown">
+                  <div style={{ width: `${pct(off)}%`, background: '#263B35' }} title={`Official & Textbook verified: ${off}`} />
+                  <div style={{ width: `${pct(guide)}%`, background: '#A77B50' }} title={`Teacher/guide verified: ${guide}`} />
+                  <div style={{ width: `${pct(ai)}%`, background: '#A65D45' }} title={`AI-generated suggested: ${ai}`} />
+                  <div style={{ width: `${pct(unavail)}%`, background: '#E8E3D8' }} title={`Answer unavailable: ${unavail}`} />
+                </div>
+                <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 10, fontSize: '0.78rem', color: '#292B29' }}>
+                  <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: '#263B35', marginRight: 5 }} />Official/Textbook: <strong>{off.toLocaleString()}</strong> ({pct(off)}%)</span>
+                  <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: '#A77B50', marginRight: 5 }} />Guide: <strong>{guide.toLocaleString()}</strong> ({pct(guide)}%)</span>
+                  <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: '#A65D45', marginRight: 5 }} />AI-Suggested: <strong>{ai.toLocaleString()}</strong> ({pct(ai)}%)</span>
+                  <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: '#E8E3D8', border: '1px solid #CFC7B4', marginRight: 5 }} />Unavailable: <strong>{unavail.toLocaleString()}</strong> ({pct(unavail)}%)</span>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
 
@@ -521,7 +583,7 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
       {/* Upload Textbook PDF */}
       <div className="card">
         <h2 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <ShieldCheck size={20} color="#2563eb" /> Admin Dashboard – Textbook PDF Upload
+          <ShieldCheck size={20} color="#263B35" /> Admin Dashboard – Textbook PDF Upload
         </h2>
         <p className="card-subtitle">
           Upload chapter-wise Samacheer Kalvi textbook PDFs or DGE public exam papers for Tamil Nadu State Board (10th–12th). Scanned PDFs
@@ -687,7 +749,7 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
         >
           <div>
             <h3 className="card-title" style={{ marginBottom: 2 }}>Uploaded Textbook PDFs</h3>
-            <p style={{ fontSize: '0.86rem', color: '#475569' }}>
+            <p style={{ fontSize: '0.86rem', color: '#68665F' }}>
               View extracted questions, reprocess scanned PDFs, or delete datasets.
             </p>
           </div>
@@ -769,7 +831,7 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
             <tbody>
               {pdfs.length === 0 && (
                 <tr>
-                  <td colSpan={10} style={{ textAlign: 'center', color: '#64748b', padding: 24 }}>
+                  <td colSpan={10} style={{ textAlign: 'center', color: '#68665F', padding: 24 }}>
                     No textbook PDFs uploaded yet. Upload your first chapter PDF above.
                   </td>
                 </tr>
@@ -792,14 +854,14 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
                   </td>
                   <td>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                      <FileText size={14} color="#2563eb" />
+                      <FileText size={14} color="#263B35" />
                       {p.filename}
                     </span>
                   </td>
                   <td>{p.total_pages}</td>
                   <td>
                     <span className="badge badge-green">{p.question_count} Total</span>
-                    <div style={{ fontSize: '0.74rem', color: '#475569', marginTop: 4 }}>
+                    <div style={{ fontSize: '0.74rem', color: '#68665F', marginTop: 4 }}>
                       MCQ: {p.mcq_count} • Desc: {p.descriptive_count} • Math: {p.math_count}
                     </div>
                   </td>
@@ -807,7 +869,7 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
                     <span className={`badge ${STATUS_BADGE[p.status] || 'badge-blue'}`}>
                       {p.status}
                     </span>
-                    <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: 2 }}>
+                    <div style={{ fontSize: '0.7rem', color: '#68665F', marginTop: 2 }}>
                       {p.material_category} • {p.validation_status}
                     </div>
                     {(p.processing_error || p.review_reason) && (
@@ -816,7 +878,7 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
                       </div>
                     )}
                   </td>
-                  <td style={{ fontSize: '0.8rem', color: '#475569' }}>
+                  <td style={{ fontSize: '0.8rem', color: '#68665F' }}>
                     {new Date(p.uploaded_at).toLocaleDateString()}
                   </td>
                   <td>
@@ -854,13 +916,13 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
 
       {/* Content Quality Report Strip (Hackathon Verification Panel) */}
       {qualityReport && (
-        <div className="card" style={{ borderLeft: '4px solid #0f766e', background: 'linear-gradient(120deg, #f0fdfa 0%, #ffffff 70%)' }}>
+        <div className="card" style={{ borderLeft: '4px solid #263B35', background: 'linear-gradient(120deg, #EEEAE0 0%, #ffffff 70%)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <div>
-              <h3 className="card-title" style={{ marginBottom: 2, color: '#134e4a' }}>
+              <h3 className="card-title" style={{ marginBottom: 2, color: '#263B35' }}>
                 Content &amp; Answer Quality Report (Live SQLite Audit)
               </h3>
-              <p style={{ fontSize: '0.82rem', color: '#475569', margin: 0 }}>
+              <p style={{ fontSize: '0.82rem', color: '#68665F', margin: 0 }}>
                 Tracks real encoding health, duplicate groups, missing answers, merged headers, and medium purity across TN State Board datasets.
               </p>
             </div>
@@ -873,28 +935,28 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
             </button>
           </div>
           <div className="grid-4" style={{ marginTop: 12 }}>
-            <div style={{ background: '#fff', border: '1px solid #ccfbf1', borderRadius: 10, padding: '10px 12px' }}>
-              <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Active Questions</div>
-              <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a' }}>{qualityReport.total_questions ?? '—'}</div>
+            <div style={{ background: '#fff', border: '1px solid #E7EFEA', borderRadius: 10, padding: '10px 12px' }}>
+              <div style={{ fontSize: '0.72rem', color: '#68665F' }}>Active Questions</div>
+              <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#292B29' }}>{qualityReport.total_questions ?? '—'}</div>
             </div>
-            <div style={{ background: '#fff', border: '1px solid #fde68a', borderRadius: 10, padding: '10px 12px' }}>
-              <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Needs Review (Encoding)</div>
-              <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#b45309' }}>{qualityReport.encoding_needs_review ?? 0}</div>
+            <div style={{ background: '#fff', border: '1px solid #DECBB0', borderRadius: 10, padding: '10px 12px' }}>
+              <div style={{ fontSize: '0.72rem', color: '#68665F' }}>Needs Review (Encoding)</div>
+              <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#7A5833' }}>{qualityReport.encoding_needs_review ?? 0}</div>
             </div>
             <div style={{ background: '#fff', border: '1px solid #fecaca', borderRadius: 10, padding: '10px 12px' }}>
-              <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Answer Unavailable</div>
+              <div style={{ fontSize: '0.72rem', color: '#68665F' }}>Answer Unavailable</div>
               <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#b91c1c' }}>{qualityReport.answer_status_counts?.['Answer unavailable'] ?? '—'}</div>
             </div>
-            <div style={{ background: '#fff', border: '1px solid #a7f3d0', borderRadius: 10, padding: '10px 12px' }}>
-              <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Official / Guide / AI</div>
-              <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#047857', marginTop: 3 }}>
+            <div style={{ background: '#fff', border: '1px solid #BAC9C1', borderRadius: 10, padding: '10px 12px' }}>
+              <div style={{ fontSize: '0.72rem', color: '#68665F' }}>Official / Guide / AI</div>
+              <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#263B35', marginTop: 3 }}>
                 {qualityReport.answer_status_counts?.['Officially verified'] ?? 0} /{' '}
                 {(qualityReport.answer_status_counts?.['Teacher/guide verified'] ?? 0) + (qualityReport.answer_status_counts?.['Multiple-source cross-checked'] ?? 0)} /{' '}
                 {qualityReport.answer_status_counts?.['AI-generated suggested answer'] ?? 0}
               </div>
             </div>
           </div>
-          <div style={{ fontSize: '0.78rem', color: '#475569', marginTop: 8, display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+          <div style={{ fontSize: '0.78rem', color: '#68665F', marginTop: 8, display: 'flex', gap: 16, flexWrap: 'wrap' }}>
             <span>Duplicate groups: <strong>{qualityReport.duplicate_groups ?? 0}</strong></span>
             <span>Incomplete/half-cut: <strong>{qualityReport.incomplete_questions ?? 0}</strong></span>
             <span>Merged headers: <strong>{qualityReport.merged_header_questions ?? 0}</strong></span>
@@ -908,9 +970,9 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <div>
             <h3 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
-              <Globe size={18} color="#2563eb" /> Official Source Health (Strict TLS + GET Probes)
+              <Globe size={18} color="#263B35" /> Official Source Health (Strict TLS + GET Probes)
             </h3>
-            <p style={{ fontSize: '0.84rem', color: '#475569', margin: 0 }}>
+            <p style={{ fontSize: '0.84rem', color: '#68665F', margin: 0 }}>
               Live DNS, TLS, and HTTP reachability across TN SCERT, TN DGE, and Samacheer guide portals.
             </p>
           </div>
@@ -926,7 +988,7 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
 
         {sourceHealth && (
           <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ fontSize: '0.8rem', color: '#475569' }}>
+            <div style={{ fontSize: '0.8rem', color: '#68665F' }}>
               Healthy: <strong>{sourceHealth.healthy}</strong> / {sourceHealth.total} • Degraded: <strong>{sourceHealth.degraded}</strong> • Checked: {new Date(sourceHealth.checked_at).toLocaleTimeString()}
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -951,8 +1013,8 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
                       {src.status}
                     </span>
                   </div>
-                  <div style={{ color: '#475569' }}>{src.domain}</div>
-                  <div style={{ color: '#64748b' }}>
+                  <div style={{ color: '#68665F' }}>{src.domain}</div>
+                  <div style={{ color: '#68665F' }}>
                     {src.http_status ? `HTTP ${src.http_status}` : src.error_kind} • {src.latency_ms}ms
                   </div>
                 </div>
@@ -965,7 +1027,7 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
       {/* External Official Syllabus & Textbook Discovery */}
       <div className="card">
         <h3 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Globe size={19} color="#0f766e" /> Official TN SCERT &amp; DGE Resource Discovery
+          <Globe size={19} color="#263B35" /> Official TN SCERT &amp; DGE Resource Discovery
         </h3>
         <p className="card-subtitle">
           Discover official resources from <code>textbookcorp.tn.gov.in</code>, <code>tnschools.gov.in</code>,
@@ -1061,8 +1123,8 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
                   style={{
                     padding: '7px 12px',
                     borderRadius: 8,
-                    border: '1px solid #dbe6f6',
-                    background: '#f8fafc',
+                    border: '1px solid #E1DDD2',
+                    background: '#F7F5EF',
                     fontSize: '0.82rem',
                     display: 'flex',
                     justifyContent: 'space-between',
@@ -1093,8 +1155,8 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
                   style={{
                     padding: '8px 12px',
                     borderRadius: 8,
-                    border: '1px solid #dbe6f6',
-                    background: '#f8fafc',
+                    border: '1px solid #E1DDD2',
+                    background: '#F7F5EF',
                     fontSize: '0.84rem',
                     display: 'flex',
                     justifyContent: 'space-between',
@@ -1161,7 +1223,7 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
                     <td>{r.academic_year}</td>
                     <td>
                       <div>{r.source_domain}</div>
-                      <div style={{ fontSize: '0.7rem', color: '#64748b' }}>
+                      <div style={{ fontSize: '0.7rem', color: '#68665F' }}>
                         {r.material_category} • {r.source_classification} • {r.validation_status}
                       </div>
                     </td>
@@ -1170,7 +1232,7 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
                         href={r.source_url}
                         target="_blank"
                         rel="noreferrer"
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#2563eb' }}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#263B35' }}
                       >
                         Open <ExternalLink size={13} />
                       </a>
@@ -1203,10 +1265,10 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
           <div className="modal-card wide">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <div>
-                <h3 style={{ fontSize: '1.12rem', fontWeight: 700, color: '#0b2545' }}>
+                <h3 style={{ fontSize: '1.12rem', fontWeight: 700, color: '#1B2A26' }}>
                   Agent Trace — Job #{traceJob.id} ({traceJob.board} • {traceJob.standard} • {traceJob.subject})
                 </h3>
-                <div style={{ fontSize: '0.82rem', color: '#475569' }}>
+                <div style={{ fontSize: '0.82rem', color: '#68665F' }}>
                   Status: {traceJob.status} • {traceEvents.length} trace event(s)
                 </div>
               </div>
@@ -1227,9 +1289,9 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
                     key={ev.id}
                     style={{
                       padding: '10px 12px',
-                      border: '1px solid #dbe6f6',
+                      border: '1px solid #E1DDD2',
                       borderRadius: 8,
-                      background: '#f8fafc',
+                      background: '#F7F5EF',
                       fontSize: '0.83rem',
                     }}
                   >
@@ -1243,7 +1305,7 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
                         </span>
                       </div>
                     </div>
-                    <div style={{ color: '#334155' }}>{ev.message}</div>
+                    <div style={{ color: '#292B29' }}>{ev.message}</div>
                   </div>
                 ))}
               </div>
@@ -1265,11 +1327,11 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
               }}
             >
               <div>
-                <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#0b2545' }}>
+                <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#1B2A26' }}>
                   {inspectPdf.board} • {inspectPdf.standard} {inspectPdf.subject} — Ch{' '}
                   {inspectPdf.chapter_number}: {inspectPdf.chapter_name}
                 </h3>
-                <div style={{ fontSize: '0.84rem', color: '#475569' }}>
+                <div style={{ fontSize: '0.84rem', color: '#68665F' }}>
                   Extracted & stored questions ({pdfQuestions.length})
                 </div>
               </div>
@@ -1292,9 +1354,9 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
                     key={q.id}
                     style={{
                       padding: 14,
-                      border: '1px solid #dbe6f6',
+                      border: '1px solid #E1DDD2',
                       borderRadius: 10,
-                      background: '#f8fafc',
+                      background: '#F7F5EF',
                     }}
                   >
                     <div
@@ -1330,7 +1392,7 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
                       </div>
                     </div>
                     <div style={{ fontWeight: 600, marginBottom: 4 }}>{q.question_text}</div>
-                    <div style={{ fontSize: '0.85rem', color: '#047857' }}>
+                    <div style={{ fontSize: '0.85rem', color: '#263B35' }}>
                       <strong>Answer:</strong> {q.correct_answer}
                     </div>
                   </div>
@@ -1345,7 +1407,7 @@ export default function AdminDashboard({ onDatasetChanged, initialSection = 'ove
       {editingQ && (
         <div className="modal-backdrop">
           <div className="modal-card wide">
-            <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#0b2545', marginBottom: 12 }}>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#1B2A26', marginBottom: 12 }}>
               Edit Extracted Question (Q{editingQ.question_number || editingQ.id})
             </h3>
             <form onSubmit={handleSaveEditQuestion} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

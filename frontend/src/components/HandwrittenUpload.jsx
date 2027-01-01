@@ -204,11 +204,11 @@ export default function HandwrittenUpload({
           if (!disabled) processAndUploadFiles(e.dataTransfer.files);
         }}
       >
-        <UploadCloud size={26} color="#2563eb" />
-        <div style={{ fontWeight: 600, color: '#0b2545', fontSize: '0.92rem' }}>
+        <UploadCloud size={26} color="#263B35" />
+        <div style={{ fontWeight: 600, color: '#1B2A26', fontSize: '0.92rem' }}>
           Drag & drop handwritten notebook photo(s) here
         </div>
-        <div style={{ fontSize: '0.8rem', color: '#475569' }}>
+        <div style={{ fontSize: '0.8rem', color: '#68665F' }}>
           Supports JPG, JPEG, PNG (multi-page allowed for long answers)
         </div>
 
@@ -256,10 +256,10 @@ export default function HandwrittenUpload({
             <div
               key={`${img.id}-${idx}`}
               style={{
-                border: '1px solid #dbe6f6',
+                border: '1px solid #E1DDD2',
                 borderRadius: 10,
                 padding: 8,
-                background: '#f8fafc',
+                background: '#F7F5EF',
               }}
             >
               <img
@@ -273,7 +273,7 @@ export default function HandwrittenUpload({
                   background: '#ffffff',
                 }}
               />
-              <div style={{ fontSize: '0.76rem', color: '#475569', margin: '6px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <div style={{ fontSize: '0.76rem', color: '#68665F', margin: '6px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 Page {idx + 1}: {img.filename}
               </div>
               <div style={{ fontSize: '0.71rem', marginBottom: 6 }}>

@@ -75,6 +75,12 @@ async def generate_chapter_questions(
     if payload.exam_year:
         q_filter = q_filter.filter(Question.exam_year == payload.exam_year)
 
+    # Exclude MCQs flagged with incomplete/duplicate options from practice generation
+    q_filter = q_filter.filter(
+        ~func.coalesce(Question.extraction_issues, "").contains("incomplete_mcq_options"),
+        ~func.coalesce(Question.extraction_issues, "").contains("duplicate_mcq_options"),
+    )
+
     existing_questions = (
         q_filter
         .order_by(Question.source_type.desc(), Question.id)
@@ -340,10 +346,23 @@ async def get_question_solution(question_id: int, db: Session = Depends(get_db))
             except Exception:
                 pass
 
+    from app.services.answer_retrieval import build_page_source_url
     ans = prov["answer_text"] if prov["has_verified_answer"] else UNVERIFIED_DISPLAY_TEXT
     option_text = ""
     if q.question_type == "MCQ" and q.options and prov["has_verified_answer"]:
         option_text = str(q.options.get(ans.upper(), ""))
+
+    # Use verified textbook source page when available; otherwise fall back to question's own page ONLY when source PDF matches!
+    raw_src_url = prov["answer_source_url"] or (pdf.source_url if pdf else None)
+    tb_name = prov.get("textbook_name") or (pdf.filename if pdf and (pdf.material_category == "textbook") else "")
+    src_page = prov.get("source_page") or (
+        q.page_number if (pdf and raw_src_url and pdf.source_url and raw_src_url.split("#", 1)[0] == pdf.source_url.split("#", 1)[0] and q.page_number and q.page_number > 0)
+        else None
+    )
+    src_ch_name = prov.get("source_chapter_name") or q.chapter_name or ""
+    src_ch_num = prov.get("source_chapter_number") if prov.get("source_chapter_number") is not None else q.chapter_number
+    src_excerpt = prov.get("source_excerpt") or ""
+    page_src_url = build_page_source_url(raw_src_url, src_page)
 
     return {
         "question_id": q.id,
@@ -353,13 +372,18 @@ async def get_question_solution(question_id: int, db: Session = Depends(get_db))
         "marking_scheme": prov["marking_scheme"],
         "answer_source": prov["answer_source_label"],
         "answer_source_type": prov["answer_source_type"],
-        "answer_source_url": prov["answer_source_url"] or (pdf.source_url if pdf else None),
+        "answer_source_url": page_src_url,
+        "raw_source_url": raw_src_url,
+        "textbook_name": tb_name,
+        "chapter_name": src_ch_name,
+        "chapter_number": src_ch_num,
+        "source_page": src_page,
+        "source_excerpt": src_excerpt,
         "verification_status": "Answer unavailable" if (getattr(q, "encoding_status", "valid") or "valid") == "needs_review" else prov["verification_status"],
         "encoding_status": getattr(q, "encoding_status", "valid") or "valid",
         "extraction_issues": getattr(q, "extraction_issues", "") or "",
         "extraction_confidence": prov["extraction_confidence"],
         "source_pdf": pdf.filename if pdf else "",
-        "chapter_name": q.chapter_name,
         "topic": q.topic,
         "page_number": q.page_number,
         "exam_year": q.exam_year,
@@ -457,6 +481,7 @@ def list_previous_year_questions(
         if not is_non_academic_resource(e.title, e.source_url)
     ][:15]
 
+    from app.services.answer_retrieval import build_page_source_url
     return {
         "question_category": allowed_cat,
         "available_years": available_years,
@@ -470,8 +495,8 @@ def list_previous_year_questions(
                 "standard": r.standard,
                 "medium": r.medium,
                 "subject": r.subject,
-                "chapter_number": r.chapter_number,
-                "chapter_name": r.chapter_name,
+                "chapter_number": (r.answer_record.source_chapter_number if r.answer_record and r.answer_record.source_chapter_number is not None else r.chapter_number),
+                "chapter_name": (r.answer_record.source_chapter_name if r.answer_record and r.answer_record.source_chapter_name else r.chapter_name),
                 "question_number": r.question_number,
                 "question_type": r.question_type,
                 "question_category": r.question_category,
@@ -481,14 +506,30 @@ def list_previous_year_questions(
                 "question_text": r.question_text,
                 "options": r.options,
                 "correct_answer": r.correct_answer,
+                "correct_option_text": (
+                    str(r.options.get((r.correct_answer or "").strip().upper(), ""))
+                    if r.question_type == "MCQ" and isinstance(r.options, dict) and r.correct_answer
+                    else ""
+                ),
                 "explanation": r.explanation,
+                "answer_source": (r.answer_record.answer_source_label if r.answer_record else (r.answer_source_name or r.verification_status)),
+                "textbook_name": (r.answer_record.textbook_name if r.answer_record and r.answer_record.textbook_name else ""),
+                "source_page": (
+                    r.answer_record.source_page
+                    if r.answer_record and r.answer_record.source_page
+                    else (r.page_number if r.page_number and r.page_number > 0 else None)
+                ),
+                "source_excerpt": (r.answer_record.source_excerpt if r.answer_record and r.answer_record.source_excerpt else ""),
                 "verification_status": "Answer unavailable" if (getattr(r, "encoding_status", "valid") or "valid") == "needs_review" else r.verification_status,
                 "encoding_status": getattr(r, "encoding_status", "valid") or "valid",
                 "extraction_issues": getattr(r, "extraction_issues", "") or "",
                 "page_number": r.page_number,
                 "source_type": r.source_type,
                 "source_pdf": pdf_map.get(r.pdf_id, ("", None, None))[0],
-                "source_url": pdf_map.get(r.pdf_id, ("", None, None))[1],
+                "source_url": build_page_source_url(
+                    (r.answer_record.answer_source_url if r.answer_record and r.answer_record.answer_source_url else pdf_map.get(r.pdf_id, ("", None, None))[1]),
+                    (r.answer_record.source_page if r.answer_record and r.answer_record.source_page else r.page_number),
+                ),
                 "source_domain": pdf_map.get(r.pdf_id, ("", None, None))[2],
             }
             for r in rows

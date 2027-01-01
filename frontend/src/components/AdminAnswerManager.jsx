@@ -208,7 +208,7 @@ export default function AdminAnswerManager() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <div>
             <h3 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <ShieldCheck size={20} color="#0f766e" /> Answer Keys, Verification & Mismatch Management
+              <ShieldCheck size={20} color="#263B35" /> Answer Keys, Verification & Mismatch Management
             </h3>
             <p className="card-subtitle">
               Inspect extracted answers, clear mismatches, approve AI-Assisted solutions, or add verified answers directly without re-uploading PDFs.
@@ -233,8 +233,8 @@ export default function AdminAnswerManager() {
           </div>
         </div>
 
-        <div style={{ marginTop: 12, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', padding: 10, borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-          <strong style={{ fontSize: '0.8rem', color: '#0f172a' }}>Fetch Separate Answer Key:</strong>
+        <div style={{ marginTop: 12, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', padding: 10, borderRadius: 10, background: '#F7F5EF', border: '1px solid #E1DDD2' }}>
+          <strong style={{ fontSize: '0.8rem', color: '#292B29' }}>Fetch Separate Answer Key:</strong>
           <select className="form-select" style={{ width: 90 }} value={keyTarget.standard} onChange={(e) => setKeyTarget({ ...keyTarget, standard: e.target.value })}>
             <option value="10th">10th</option><option value="11th">11th</option><option value="12th">12th</option>
           </select>
@@ -250,7 +250,7 @@ export default function AdminAnswerManager() {
         </div>
 
         {valReport && (
-          <div style={{ marginTop: 12, maxHeight: 240, overflowY: 'auto', border: '1px solid #cbd5e1', borderRadius: 10, padding: 10, background: '#fff' }}>
+          <div style={{ marginTop: 12, maxHeight: 240, overflowY: 'auto', border: '1px solid #D5CFC2', borderRadius: 10, padding: 10, background: '#fff' }}>
             <div style={{ fontWeight: 700, fontSize: '0.84rem', marginBottom: 6 }}>
               PYQ Extraction Validation Report ({valReport.total_papers} papers)
             </div>
@@ -276,20 +276,20 @@ export default function AdminAnswerManager() {
 
         {summary && (
           <div className="grid-4" style={{ marginTop: 14 }}>
-            <div className="card" style={{ padding: 12, borderLeft: '4px solid #047857' }}>
-              <div style={{ fontSize: '0.76rem', color: '#64748b' }}>Officially verified answer</div>
-              <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#047857' }}>{summary.verified_official}</div>
+            <div className="card" style={{ padding: 12, borderLeft: '4px solid #263B35' }}>
+              <div style={{ fontSize: '0.76rem', color: '#68665F' }}>Officially verified answer</div>
+              <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#263B35' }}>{summary.verified_official}</div>
             </div>
-            <div className="card" style={{ padding: 12, borderLeft: '4px solid #1d4ed8' }}>
-              <div style={{ fontSize: '0.76rem', color: '#64748b' }}>Teacher/guide reference</div>
-              <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#1d4ed8' }}>{summary.verified_edu_source}</div>
+            <div className="card" style={{ padding: 12, borderLeft: '4px solid #263B35' }}>
+              <div style={{ fontSize: '0.76rem', color: '#68665F' }}>Teacher/guide reference</div>
+              <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#263B35' }}>{summary.verified_edu_source}</div>
             </div>
-            <div className="card" style={{ padding: 12, borderLeft: '4px solid #b45309' }}>
-              <div style={{ fontSize: '0.76rem', color: '#64748b' }}>AI-generated suggested</div>
-              <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#b45309' }}>{summary.ai_assisted}</div>
+            <div className="card" style={{ padding: 12, borderLeft: '4px solid #7A5833' }}>
+              <div style={{ fontSize: '0.76rem', color: '#68665F' }}>AI-generated suggested</div>
+              <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#7A5833' }}>{summary.ai_assisted}</div>
             </div>
             <div className="card" style={{ padding: 12, borderLeft: '4px solid #b91c1c' }}>
-              <div style={{ fontSize: '0.76rem', color: '#64748b' }}>Answer unavailable</div>
+              <div style={{ fontSize: '0.76rem', color: '#68665F' }}>Answer unavailable</div>
               <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#b91c1c' }}>{summary.missing_answers}</div>
             </div>
           </div>
@@ -343,9 +343,9 @@ export default function AdminAnswerManager() {
       </div>
 
       {editing && (
-        <form className="card" onSubmit={saveEdit} style={{ border: '2px solid #4f46e5' }}>
+        <form className="card" onSubmit={saveEdit} style={{ border: '2px solid #263B35' }}>
           <h4 style={{ marginBottom: 8 }}>Edit Answer for Q#{editing.question_id} ({editing.board} • {editing.standard} • {editing.subject})</h4>
-          <div style={{ fontSize: '0.88rem', color: '#334155', marginBottom: 10 }}>{editing.question_text}</div>
+          <div style={{ fontSize: '0.88rem', color: '#292B29', marginBottom: 10 }}>{editing.question_text}</div>
           <div className="form-group">
             <label className="form-label">Correct / Verified Answer *</label>
             <textarea
@@ -433,7 +433,7 @@ export default function AdminAnswerManager() {
       <div className="card">
         <h4 className="card-title">Questions ({total} matching • showing {items.length})</h4>
         {loading ? (
-          <div style={{ padding: 20, color: '#64748b' }}>Loading questions...</div>
+          <div style={{ padding: 20, color: '#68665F' }}>Loading questions...</div>
         ) : (
           <div className="table-wrap" style={{ marginTop: 10 }}>
             <table className="data-table">
@@ -449,7 +449,7 @@ export default function AdminAnswerManager() {
                       <strong>{it.subject}</strong> • {it.question_type}
                     </td>
                     <td style={{ maxWidth: 260, fontSize: '0.82rem' }}>{it.question_text?.slice(0, 140)}</td>
-                    <td style={{ maxWidth: 220, fontSize: '0.82rem', color: it.correct_answer ? '#047857' : '#94a3b8' }}>
+                    <td style={{ maxWidth: 220, fontSize: '0.82rem', color: it.correct_answer ? '#263B35' : '#8C8980' }}>
                       {it.correct_answer ? it.correct_answer.slice(0, 120) : <em>Missing</em>}
                     </td>
                     <td>
@@ -465,7 +465,7 @@ export default function AdminAnswerManager() {
                         {(it.verification_status === 'AI-generated suggested answer' || it.verification_status === 'AI-Assisted') && (
                           <>
                             <button className="btn btn-outline btn-sm" onClick={() => handleApprove(it, true)} title="Approve">
-                              <CheckCircle2 size={13} color="#047857" />
+                              <CheckCircle2 size={13} color="#263B35" />
                             </button>
                             <button className="btn btn-outline btn-sm" onClick={() => handleApprove(it, false)} title="Reject">
                               <XCircle size={13} color="#b91c1c" />

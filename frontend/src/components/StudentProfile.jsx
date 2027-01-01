@@ -99,9 +99,9 @@ export default function StudentProfile({ student, onProfileUpdated }) {
   if (!student) {
     return (
       <div className="card" style={{ textAlign: 'center', padding: 48 }}>
-        <UserCircle2 size={46} color="#7c3aed" />
+        <UserCircle2 size={46} color="#263B35" />
         <h3 style={{ marginTop: 12 }}>Sign in to manage your student profile</h3>
-        <p style={{ color: '#64748b', marginTop: 6 }}>
+        <p style={{ color: '#68665F', marginTop: 6 }}>
           Register or log in from the Learnova AI homepage to save your board, standard, medium, and academic group.
         </p>
       </div>
@@ -113,17 +113,18 @@ export default function StudentProfile({ student, onProfileUpdated }) {
       <div
         className="card"
         style={{
-          background: 'linear-gradient(135deg, #fff1f2 0%, #fef3c7 100%)',
-          border: '1.5px solid #fecdd3',
+          background: '#FFFFFF',
+          border: '1px solid #E1DDD2',
+          borderTop: '3px solid #263B35',
         }}
       >
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
-        <div className="brand-icon" style={{ background: 'linear-gradient(135deg, #f43f5e, #fb923c)' }}>
+        <div className="brand-icon" style={{ background: 'linear-gradient(135deg, #A65D45, #fb923c)' }}>
           <UserCircle2 size={24} />
         </div>
         <div>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#881337' }}>My Academic Profile</h2>
-          <p style={{ fontSize: '0.84rem', color: '#9f1239' }}>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#6B2737' }}>My Academic Profile</h2>
+          <p style={{ fontSize: '0.84rem', color: '#8C3E2A' }}>
             Updating your profile automatically syncs your sidebar, dashboard, textbooks, and mock test filters.
           </p>
         </div>
@@ -199,12 +200,12 @@ export default function StudentProfile({ student, onProfileUpdated }) {
       <form
         className="card"
         onSubmit={saveReminderPrefs}
-        style={{ background: 'linear-gradient(135deg, #f5f3ff 0%, #ecfeff 100%)', border: '1.5px solid #ddd6fe' }}
+        style={{ background: 'linear-gradient(135deg, #F7F5EF 0%, #ecfeff 100%)', border: '1.5px solid #E1DDD2' }}
       >
-        <h3 style={{ fontSize: '1.08rem', fontWeight: 800, color: '#4c1d95', marginBottom: 6 }}>
+        <h3 style={{ fontSize: '1.08rem', fontWeight: 800, color: '#1B2A26', marginBottom: 6 }}>
           Active Study-Time & Break Reminder Preferences
         </h3>
-        <p style={{ fontSize: '0.82rem', color: '#64748b', marginBottom: 12 }}>
+        <p style={{ fontSize: '0.82rem', color: '#68665F', marginBottom: 12 }}>
           Timer counts only active study time and automatically pauses after 2 minutes of inactivity or when switching tabs.
         </p>
         {reminderSaved && <div className="alert alert-success" style={{ marginBottom: 10 }}>{reminderSaved}</div>}

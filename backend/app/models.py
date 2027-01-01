@@ -496,6 +496,11 @@ class QuestionAnswer(Base):
     answer_source_type = Column(String(40), nullable=False, default="unavailable")  # official_key | teacher_guide | educational_source | textbook_inline | ai_assisted | admin_manual | unavailable
     answer_source_url = Column(String(600), nullable=True)
     answer_source_name = Column(String(160), nullable=False, default="")
+    textbook_name = Column(String(255), nullable=False, default="")
+    source_chapter_name = Column(String(255), nullable=False, default="")
+    source_chapter_number = Column(Integer, nullable=True)
+    source_page = Column(Integer, nullable=True)
+    source_excerpt = Column(Text, nullable=False, default="")
     last_checked_at = Column(DateTime(timezone=True), nullable=True)
     answer_source_label = Column(String(200), default="")
     verification_status = Column(String(40), nullable=False, default="Unverified", index=True)  # Verified Official | Verified Educational Source | AI-Assisted | Unverified

@@ -1,17 +1,26 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Home, LogOut, Menu } from 'lucide-react';
 import { api, getAuthToken, setAuthSession } from './api';
 import Sidebar from './components/Sidebar';
-import LandingPage from './components/LandingPage';
-import StudentDashboard from './components/StudentDashboard';
-import DigitalLibrary from './components/DigitalLibrary';
-import PracticeGenerator from './components/PracticeGenerator';
-import MockTestRunner from './components/MockTestRunner';
-import ResultDashboard from './components/ResultDashboard';
-import StudentProgress from './components/StudentProgress';
-import StudentProfile from './components/StudentProfile';
-import AdminDashboard from './components/AdminDashboard';
 import StudyBreakReminder from './components/StudyBreakReminder';
+
+const LandingPage = lazy(() => import('./components/LandingPage'));
+const StudentDashboard = lazy(() => import('./components/StudentDashboard'));
+const DigitalLibrary = lazy(() => import('./components/DigitalLibrary'));
+const PracticeGenerator = lazy(() => import('./components/PracticeGenerator'));
+const MockTestRunner = lazy(() => import('./components/MockTestRunner'));
+const ResultDashboard = lazy(() => import('./components/ResultDashboard'));
+const StudentProgress = lazy(() => import('./components/StudentProgress'));
+const StudentProfile = lazy(() => import('./components/StudentProfile'));
+const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
+
+function PageLoader({ label = 'Loading view...' }) {
+  return (
+    <div style={{ padding: '48px 24px', textAlign: 'center', color: '#68665F', fontSize: '0.95rem' }}>
+      {label}
+    </div>
+  );
+}
 
 const PAGE_TITLES = {
   dashboard: 'Student Dashboard',
@@ -103,15 +112,17 @@ export default function App() {
 
   if (showLanding) {
     return (
-      <LandingPage
-        authRole={authRole}
-        currentUser={authRole === 'admin' ? adminUser : student}
-        onEnterWorkspace={(tab) => {
-          setShowLanding(false);
-          setActiveTab(tab || (authRole === 'admin' ? 'admin' : 'dashboard'));
-        }}
-        onAuthSuccess={handleAuthSuccess}
-      />
+      <Suspense fallback={<PageLoader label="Loading Learnova AI..." />}>
+        <LandingPage
+          authRole={authRole}
+          currentUser={authRole === 'admin' ? adminUser : student}
+          onEnterWorkspace={(tab) => {
+            setShowLanding(false);
+            setActiveTab(tab || (authRole === 'admin' ? 'admin' : 'dashboard'));
+          }}
+          onAuthSuccess={handleAuthSuccess}
+        />
+      </Suspense>
     );
   }
 
@@ -145,10 +156,10 @@ export default function App() {
               <Menu size={20} />
             </button>
             <div>
-              <div style={{ fontWeight: 800, fontSize: '1.06rem', color: '#0b1536' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.06rem', color: '#263B35' }}>
                 {PAGE_TITLES[activeTab] || 'Learnova AI'}
               </div>
-              <div style={{ fontSize: '0.78rem', color: '#475569' }}>
+              <div style={{ fontSize: '0.78rem', color: '#68665F' }}>
                 <strong>{selectedBoard}</strong> • <strong>{selectedStandard}</strong> •{' '}
                 {selectedMedium} Medium
                 {selectedSubject ? ` • ${selectedSubject}` : ''}
@@ -160,7 +171,7 @@ export default function App() {
             {authRole !== 'admin' && <StudyBreakReminder />}
             <span className="badge badge-blue">{selectedBoard}</span>
             <span className="badge badge-blue">{selectedStandard} Std</span>
-            <span className="badge" style={{ background: '#ede9fe', color: '#6d28d9' }}>{selectedMedium}</span>
+            <span className="badge" style={{ background: '#F2EBE0', color: '#7A5833', border: '1px solid #DECBB0' }}>{selectedMedium}</span>
             {selectedSubject && <span className="badge badge-green">{selectedSubject}</span>}
             <button className="btn btn-outline btn-sm" onClick={() => setShowLanding(true)}>
               <Home size={14} /> Home
@@ -174,7 +185,8 @@ export default function App() {
         </header>
 
         <main className="page-content">
-          {activeTab === 'dashboard' && (
+          <Suspense fallback={<PageLoader />}>
+            {activeTab === 'dashboard' && (
             <StudentDashboard
               selectedBoard={selectedBoard}
               setSelectedBoard={setSelectedBoard}
@@ -255,6 +267,7 @@ export default function App() {
               initialSection={adminSection}
             />
           )}
+          </Suspense>
         </main>
       </div>
     </div>

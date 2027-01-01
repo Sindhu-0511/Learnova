@@ -715,17 +715,151 @@ def _decode_span(text: str, font_cls: str, font_name: str = "") -> str:
     return text
 
 
+_INDESIGN_FOOTER_RE = re.compile(r"\.indd\s+\d+|\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2}:\d{2}", re.I)
+_SYMBOL_PUA_SAFE_MAP = str.maketrans({
+    "\uf024": "^",
+    "\uf049": "∩",
+    "\uf055": "∪",
+    "\uf06f": "₀",
+    "\uf072": "→",
+    "\uf0ae": "→",
+    "\uf0de": "⇒",
+    "\uf0b0": "°",
+    "\uf0b1": "±",
+    "\uf0b4": "×",
+    "\uf0b8": "÷",
+    "\uf0d6": "√",
+    "\uf0a3": "≤",
+    "\uf0b3": "≥",
+    "\uf0b9": "≠",
+    "\uf0a5": "∞",
+    "\uf8eb": "(", "\uf8ec": "", "\uf8ed": "(",
+    "\uf8f6": ")", "\uf8f7": "", "\uf8f8": ")",
+    "\uf8ee": "[", "\uf8ef": "", "\uf8f0": "[",
+    "\uf8f9": "]", "\uf8fa": "", "\uf8fb": "]",
+    "\uf8e7": "→",
+})
+
+
+def _block_plain_text(blk: dict) -> str:
+    parts = []
+    for ln in blk.get("lines", []):
+        for sp in ln.get("spans", []):
+            t = sp.get("text", "")
+            if t:
+                parts.append(t)
+    return re.sub(r"\s+", " ", "".join(parts)).strip()
+
+
+def _order_blocks_column_aware(page_dict: dict, page_width: float, page_height: float) -> tuple[list[dict], str]:
+    """
+    Order PyMuPDF text blocks cleanly for single-column, two-column, and mixed-layout pages.
+    Filters running InDesign footers, margin page numbers, and tiny isolated diagram labels
+    overlapping image bboxes.
+    Returns (ordered_text_blocks, layout_mode).
+    """
+    all_blocks = page_dict.get("blocks", [])
+    image_bboxes = [b.get("bbox", (0, 0, 0, 0)) for b in all_blocks if b.get("type", 0) == 1]
+    raw_text_blocks = [b for b in all_blocks if b.get("type", 0) == 0 and b.get("lines")]
+    if not raw_text_blocks:
+        return [], "empty"
+
+    def _overlaps_image(bbox) -> bool:
+        x0, y0, x1, y1 = bbox
+        for ix0, iy0, ix1, iy1 in image_bboxes:
+            if x1 > ix0 - 4 and x0 < ix1 + 4 and y1 > iy0 - 4 and y0 < iy1 + 4:
+                return True
+        return False
+
+    kept_blocks: list[dict] = []
+    for b in raw_text_blocks:
+        bx0, by0, bx1, by1 = b.get("bbox", (0, 0, 0, 0))
+        txt = _block_plain_text(b)
+        if not txt:
+            continue
+        # Drop InDesign production timestamps / filenames in margins
+        if _INDESIGN_FOOTER_RE.search(txt) and (by0 > page_height * 0.88 or by1 < page_height * 0.08):
+            continue
+        # Drop bare page numbers in top/bottom 6% margin
+        if re.fullmatch(r"\d{1,4}", txt) and (by1 < page_height * 0.06 or by0 > page_height * 0.94):
+            continue
+        # Drop tiny isolated diagram labels (<= 2 chars like L, q, a, +) sitting on/near an image
+        if len(txt) <= 2 and re.fullmatch(r"[A-Za-z0-9+\-°θ′']{1,2}", txt) and _overlaps_image((bx0, by0, bx1, by1)):
+            continue
+        kept_blocks.append(b)
+
+    if not kept_blocks or page_width <= 0:
+        return kept_blocks, "single"
+
+    mid_x = page_width * 0.5
+    tol = page_width * 0.06
+
+    def _is_spanning(b: dict) -> bool:
+        x0, _, x1, _ = b.get("bbox", (0, 0, 0, 0))
+        return (x1 - x0) >= page_width * 0.56 and x0 < mid_x - 20 and x1 > mid_x + 20
+
+    non_span = [b for b in kept_blocks if not _is_spanning(b) and len(_block_plain_text(b)) >= 6]
+    left_side = [b for b in non_span if b["bbox"][2] <= mid_x + tol]
+    right_side = [b for b in non_span if b["bbox"][0] >= mid_x - tol]
+
+    # Verify vertical overlap between left and right columns so centered single-col blocks aren't misread
+    has_side_by_side = False
+    if len(left_side) >= 2 and len(right_side) >= 2:
+        overlaps = 0
+        for lb in left_side:
+            ly0, ly1 = lb["bbox"][1], lb["bbox"][3]
+            if any(min(ly1, rb["bbox"][3]) - max(ly0, rb["bbox"][1]) > 8 for rb in right_side):
+                overlaps += 1
+        if overlaps >= 2:
+            has_side_by_side = True
+
+    if not has_side_by_side:
+        return sorted(kept_blocks, key=lambda b: (round(b["bbox"][1] / 6), b["bbox"][0])), "single"
+
+    # Mixed/two-column: partition by full-width spanning blocks into vertical bands
+    spanning = sorted([b for b in kept_blocks if _is_spanning(b)], key=lambda b: b["bbox"][1])
+    layout_mode = "mixed" if spanning else "two_column"
+
+    def _sort_band(band_blocks: list[dict]) -> list[dict]:
+        left_b, right_b = [], []
+        for b in band_blocks:
+            cx = (b["bbox"][0] + b["bbox"][2]) / 2.0
+            if cx <= mid_x:
+                left_b.append(b)
+            else:
+                right_b.append(b)
+        left_b.sort(key=lambda b: (b["bbox"][1], b["bbox"][0]))
+        right_b.sort(key=lambda b: (b["bbox"][1], b["bbox"][0]))
+        return left_b + right_b
+
+    remaining = [b for b in kept_blocks if not _is_spanning(b)]
+    ordered: list[dict] = []
+    prev_y = -1e9
+    for sb in spanning:
+        sy0 = sb["bbox"][1]
+        band = [b for b in remaining if prev_y <= (b["bbox"][1] + b["bbox"][3]) / 2.0 < sy0]
+        ordered.extend(_sort_band(band))
+        ordered.append(sb)
+        prev_y = sb["bbox"][3]
+    tail = [b for b in remaining if (b["bbox"][1] + b["bbox"][3]) / 2.0 >= prev_y]
+    ordered.extend(_sort_band(tail))
+    return ordered, layout_mode
+
+
 def decode_pdf_page_with_fonts(page) -> tuple[str, dict]:
     """
-    Extract text from a PyMuPDF Page using span-level font classification so:
+    Extract text from a PyMuPDF Page using span-level font classification AND
+    column-aware block ordering (single-column, two-column, and mixed-layout pages).
     - Legacy Vanavil-Avvaiyar / Bamini Tamil spans convert cleanly to UTF-8 Unicode
-    - English spans, numbers, acronyms (FAO, GDP, A, B, C), and math symbols stay 100% untouched
+    - English spans, numbers, acronyms (FAO, GDP, A, B, C), and math symbols stay clean
     - TAU-Paalai broken Unicode Tamil sequences are repaired safely
-    - Non-Tamil regional legacy pages (Telugu/Kannada/Malayalam) are flagged accurately
+    - Running InDesign footers, margin page numbers, and tiny image-overlapping labels are filtered
     - Broken/missing text layers report needs_ocr=True
     Returns (decoded_text, meta_dict).
     """
     page_dict = page.get_text("dict")
+    page_width = float(page_dict.get("width") or getattr(getattr(page, "rect", None), "width", 0.0) or 0.0)
+    page_height = float(page_dict.get("height") or getattr(getattr(page, "rect", None), "height", 0.0) or 0.0)
     font_cls = _classify_page_fonts(page_dict)
 
     # Check if the PDF's embedded fonts have legacy/regional flags
@@ -736,10 +870,10 @@ def decode_pdf_page_with_fonts(page) -> tuple[str, dict]:
     has_regional = any(cls == "corrupted_regional" for cls in font_cls.values())
     has_unknown_corrupt = any(cls == "corrupted_unknown" for cls in font_cls.values())
 
+    ordered_blocks, layout_mode = _order_blocks_column_aware(page_dict, page_width, page_height)
+
     lines_out: list[str] = []
-    for blk in page_dict.get("blocks", []):
-        if blk.get("type", 0) != 0:
-            continue
+    for blk in ordered_blocks:
         for ln in blk.get("lines", []):
             spans = ln.get("spans", [])
             if not spans:
@@ -754,9 +888,10 @@ def decode_pdf_page_with_fonts(page) -> tuple[str, dict]:
                 if cls == "english" and tx.strip() and _is_bamini_signature_match(tx, fn):
                     cls = "bamini"
                     has_bamini = True
-                # Guard: in Vanavil Tamil spans, standalone "(A)"/"(B)"/"(C)"/"(D)" visually print as (அ)/(ஆ)/(இ)/(ஈ),
-                # which decode_vanavil_text naturally converts! For option-key parsing, pdf_parser maps (அ)/(ஆ)/(இ)/(ஈ) -> A/B/C/D.
-                parts.append(_decode_span(tx, cls, fn))
+                decoded = _decode_span(tx, cls, fn)
+                if cls == "english" and any(0xF000 <= ord(ch) <= 0xF8FF for ch in decoded):
+                    decoded = decoded.translate(_SYMBOL_PUA_SAFE_MAP)
+                parts.append(decoded)
             line_text = "".join(parts)
             # Final safe pass for cross-span TAU-Paalai glitches (e.g. 'க' in one span + '\ufffdொ' in next span)
             if re.search(r"[\u0B80-\u0BFF]", line_text):
@@ -795,6 +930,7 @@ def decode_pdf_page_with_fonts(page) -> tuple[str, dict]:
 
     meta = {
         "encoding_detected": encoding_used,
+        "layout_mode": layout_mode,
         "font_classifications": decoded_fonts,
         "converted_legacy": has_vanavil or has_bamini,
         "repaired_unicode": has_unicode_repaired,

@@ -320,21 +320,20 @@ export default function MockTestRunner({
 
   if (!activeTest) {
     return (
-      <div
-        className="card"
-        style={{
-          background: 'linear-gradient(135deg, #eef2ff 0%, #ffffff 55%, #f5f3ff 100%)',
-          border: '1.5px solid #c7d2fe',
-        }}
-      >
-        <h2 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#312e81' }}>
-          <ClipboardCheck size={20} color="#4f46e5" /> Online Examination Hall — Mock Test Setup
-        </h2>
-        <p className="card-subtitle">
-          Supports MCQs, descriptive answers, mathematical equations, and handwritten photo uploads.
-          Results remain hidden until submission.
-        </p>
+      <div className="ln-page-enter" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <div className="ln-exam-hero">
+          <div style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#E8E3D8' }}>
+            Online Examination Cockpit
+          </div>
+          <h2 style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: '1.52rem', fontWeight: 900, marginTop: 4 }}>
+            <ClipboardCheck size={23} /> Online Mock Test Setup
+          </h2>
+          <p style={{ fontSize: '0.9rem', color: '#E8E3D8', marginTop: 4, maxWidth: 680 }}>
+            Supports MCQs, descriptive answers, mathematical equations, and handwritten photo uploads. Calm distraction-free exam UI — results remain hidden until submission.
+          </p>
+        </div>
 
+        <div className="ln-glass-card">
         {error && <div className="alert alert-error">{error}</div>}
         {fetchJob && !TERMINAL_JOB_STATUSES.includes(fetchJob.status) && (
           <div className="alert alert-info" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
@@ -343,12 +342,12 @@ export default function MockTestRunner({
               <span className="badge badge-blue">{fetchJob.status} • {fetchJob.progress_percent || 0}%</span>
             </div>
             <div style={{ fontSize: '0.86rem' }}>{fetchJob.current_step}</div>
-            <div style={{ height: 8, background: '#dbeafe', borderRadius: 99, overflow: 'hidden' }}>
+            <div style={{ height: 8, background: '#E8E3D8', borderRadius: 99, overflow: 'hidden' }}>
               <div
                 style={{
                   width: `${Math.max(5, fetchJob.progress_percent || 5)}%`,
                   height: '100%',
-                  background: '#2563eb',
+                  background: '#263B35',
                   transition: 'width 0.4s ease',
                 }}
               />
@@ -523,7 +522,7 @@ export default function MockTestRunner({
             <div className="form-group" style={{ gridColumn: '1 / -1' }}>
               <label className="form-label">Select Chapter(s) (Single or Multiple)</label>
               {chapters.length === 0 ? (
-                <div style={{ fontSize: '0.86rem', color: '#64748b' }}>No chapters available</div>
+                <div style={{ fontSize: '0.86rem', color: '#68665F' }}>No chapters available</div>
               ) : (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {chapters.map((ch) => {
@@ -639,12 +638,14 @@ export default function MockTestRunner({
         <div style={{ marginTop: 22, display: 'flex', justifyContent: 'flex-end' }}>
           <button
             className="btn btn-primary"
+            style={{ background: '#263B35', border: '1px solid #A77B50', padding: '12px 24px', borderRadius: 10, fontWeight: 700 }}
             onClick={handleStartTest}
             disabled={loading || !(customSubjectInput.trim() || selectedSubject)}
           >
             <Clock size={16} />
             {loading ? 'Preparing Exam...' : 'Start Timed Mock Test'}
           </button>
+        </div>
         </div>
       </div>
     );
@@ -659,43 +660,49 @@ export default function MockTestRunner({
   const reviewCount = activeTest.questions.filter((q) => markedForReview[q.id]).length;
   const unansweredCount = activeTest.questions.length - answeredCount;
 
+  const examProgressPct = activeTest.questions.length > 0 ? Math.round((answeredCount / activeTest.questions.length) * 100) : 0;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+    <div className="ln-page-enter" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div
-        className="card"
+        className="ln-glass-card"
         style={{
           padding: '16px 22px',
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
+          flexDirection: 'column',
           gap: 12,
         }}
       >
-        <div>
-          <div style={{ fontWeight: 800, color: '#0b2545', fontSize: '1.05rem' }}>
-            {activeTest.board} • {activeTest.standard} • {activeTest.subject} Mock Test
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+          <div>
+            <div style={{ fontWeight: 800, color: '#263B35', fontSize: '1.05rem' }}>
+              {activeTest.board} • {activeTest.standard} • {activeTest.subject} Mock Test
+            </div>
+            <div style={{ fontSize: '0.82rem', color: '#68665F' }}>
+              {activeTest.test_mode === 'chapter'
+                ? `Chapter: ${activeTest.chapter_name}`
+                : 'Full Syllabus'}{' '}
+              • Total Marks: {activeTest.total_marks} • Answered: <strong>{answeredCount}/{activeTest.questions.length} ({examProgressPct}%)</strong>
+            </div>
           </div>
-          <div style={{ fontSize: '0.84rem', color: '#475569' }}>
-            {activeTest.test_mode === 'chapter'
-              ? `Chapter: ${activeTest.chapter_name}`
-              : 'Full Syllabus'}{' '}
-            • Total Marks: {activeTest.total_marks}
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div className={`timer-box ${secondsLeft <= 120 ? 'urgent' : ''}`}>
+              <Clock size={16} />
+              <span>{formatTime(secondsLeft)}</span>
+            </div>
+            <button
+              className="btn btn-primary"
+              style={{ background: '#A65D45', borderColor: '#8C3E2A' }}
+              onClick={() => setShowConfirmModal(true)}
+              disabled={submitting}
+            >
+              <Send size={16} /> Submit Test
+            </button>
           </div>
         </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div className={`timer-box ${secondsLeft <= 120 ? 'urgent' : ''}`}>
-            <Clock size={16} />
-            <span>{formatTime(secondsLeft)}</span>
-          </div>
-          <button
-            className="btn btn-primary"
-            onClick={() => setShowConfirmModal(true)}
-            disabled={submitting}
-          >
-            <Send size={16} /> Submit Test
-          </button>
+        <div className="ln-exam-progress-track">
+          <div className="ln-exam-progress-fill" style={{ width: `${Math.max(2, examProgressPct)}%` }} />
         </div>
       </div>
 
@@ -729,7 +736,7 @@ export default function MockTestRunner({
             </div>
           )}
 
-          <p style={{ fontSize: '1.08rem', fontWeight: 600, color: '#0f172a', marginBottom: 16, lineHeight: 1.7 }}>
+          <p style={{ fontSize: '1.08rem', fontWeight: 600, color: '#292B29', marginBottom: 16, lineHeight: 1.7 }}>
             {currentQ.question_text}
           </p>
 
@@ -757,7 +764,7 @@ export default function MockTestRunner({
                 value={currentAns.text}
                 onChange={(e) => updateAnswerState(currentQ.id, { text: e.target.value, mode: 'text' })}
               />
-              <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: 4 }}>
+              <div style={{ fontSize: '0.78rem', color: '#68665F', marginTop: 4 }}>
                 MCQ answer entry — photo upload is disabled for objective questions.
               </div>
             </div>
@@ -845,7 +852,7 @@ export default function MockTestRunner({
               gap: 10,
               marginTop: 22,
               paddingTop: 16,
-              borderTop: '1px solid #dbe6f6',
+              borderTop: '1px solid #E1DDD2',
             }}
           >
             <button
@@ -880,10 +887,10 @@ export default function MockTestRunner({
         </div>
 
         <div className="card">
-          <div style={{ fontWeight: 700, color: '#0b2545', marginBottom: 4 }}>
+          <div style={{ fontWeight: 700, color: '#1B2A26', marginBottom: 4 }}>
             Question Navigation
           </div>
-          <div style={{ fontSize: '0.82rem', color: '#475569' }}>
+          <div style={{ fontSize: '0.82rem', color: '#68665F' }}>
             Attempted: <strong>{answeredCount}</strong> • Unanswered: <strong>{unansweredCount}</strong> • Review: <strong>{reviewCount}</strong>
           </div>
 
@@ -908,9 +915,9 @@ export default function MockTestRunner({
             })}
           </div>
 
-          <div style={{ fontSize: '0.78rem', color: '#475569', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <div style={{ fontSize: '0.78rem', color: '#68665F', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              <CheckCircle2 size={13} color="#047857" /> Attempted
+              <CheckCircle2 size={13} color="#263B35" /> Attempted
             </span>
             <span>• Amber: Review</span>
             <span>• White: Unanswered</span>
@@ -922,12 +929,12 @@ export default function MockTestRunner({
         <div className="modal-backdrop">
           <div className="modal-card">
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-              <AlertTriangle size={22} color="#b45309" />
-              <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#0b2545' }}>
+              <AlertTriangle size={22} color="#7A5833" />
+              <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#1B2A26' }}>
                 Confirm Final Submission
               </h3>
             </div>
-            <p style={{ fontSize: '0.92rem', color: '#475569', marginBottom: 16 }}>
+            <p style={{ fontSize: '0.92rem', color: '#68665F', marginBottom: 16 }}>
               You have answered <strong>{answeredCount}</strong> out of{' '}
               <strong>{activeTest.questions.length}</strong> questions. Uploaded handwritten photos
               will now be read and evaluated by AI.

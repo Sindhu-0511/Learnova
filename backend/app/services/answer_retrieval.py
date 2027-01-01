@@ -24,9 +24,11 @@ logger = logging.getLogger(__name__)
 
 # Canonical 6-tier verification labels (backward-compatible with older DB/test strings)
 LABEL_OFFICIAL = "Officially verified"
+LABEL_TEXTBOOK_VERIFIED = "Textbook verified"
 LABEL_EDU_SOURCE = "Teacher/guide verified"
 LABEL_CROSS_CHECKED = "Multiple-source cross-checked"
 LABEL_AI_ASSISTED = "AI-generated suggested answer"
+LABEL_NEEDS_REVIEW = "Needs Review"
 LABEL_PENDING = "Pending verification"
 LABEL_UNVERIFIED = "Answer unavailable"
 
@@ -97,9 +99,12 @@ def normalize_verification_label(raw: Optional[str]) -> str:
         "verified official",
         "official answer key",
         "textbook verified answer",
-        "textbook verified",
     ):
         return LABEL_OFFICIAL
+    if s in ("textbook verified", "verified textbook"):
+        return LABEL_TEXTBOOK_VERIFIED
+    if s in ("needs review", "requires review"):
+        return LABEL_NEEDS_REVIEW
     if s in (
         "multiple-source cross-checked",
         "cross-checked",
@@ -213,6 +218,11 @@ def upsert_question_answer(
     reviewed_by: Optional[str] = None,
     log_status: str = "ok",
     log_details: str = "",
+    textbook_name: str = "",
+    source_chapter_name: str = "",
+    source_chapter_number: Optional[int] = None,
+    source_page: Optional[int] = None,
+    source_excerpt: str = "",
     commit: bool = False,
 ) -> QuestionAnswer:
     """
@@ -244,6 +254,16 @@ def upsert_question_answer(
         qa.answer_source_type = answer_source_type
         qa.answer_source_url = answer_source_url
         qa.answer_source_label = answer_source_label or qa.answer_source_label or ""
+        if textbook_name:
+            qa.textbook_name = textbook_name
+        if source_chapter_name:
+            qa.source_chapter_name = source_chapter_name
+        if source_chapter_number is not None:
+            qa.source_chapter_number = int(source_chapter_number)
+        if source_page is not None and int(source_page) > 0:
+            qa.source_page = int(source_page)
+        if source_excerpt:
+            qa.source_excerpt = source_excerpt
         qa.verification_status = canonical_status
         qa.extraction_confidence = float(extraction_confidence)
         qa.match_method = match_method or qa.match_method or ""
@@ -268,6 +288,11 @@ def upsert_question_answer(
             answer_source_type=answer_source_type,
             answer_source_url=answer_source_url,
             answer_source_label=answer_source_label or "",
+            textbook_name=textbook_name or "",
+            source_chapter_name=source_chapter_name or "",
+            source_chapter_number=(int(source_chapter_number) if source_chapter_number is not None else None),
+            source_page=(int(source_page) if source_page is not None and int(source_page) > 0 else None),
+            source_excerpt=source_excerpt or "",
             verification_status=canonical_status,
             extraction_confidence=float(extraction_confidence),
             match_method=match_method or "",
@@ -309,6 +334,18 @@ def upsert_question_answer(
     return qa
 
 
+def build_page_source_url(raw_url: Optional[str], page_no: Optional[int]) -> Optional[str]:
+    """Attach #page=N fragment ONLY when a genuine positive page number exists (never invent pages!)."""
+    if not raw_url:
+        return None
+    base = str(raw_url).split("#", 1)[0].strip()
+    if not base:
+        return None
+    if page_no is not None and int(page_no) > 0 and base.lower().split("?", 1)[0].endswith(".pdf"):
+        return f"{base}#page={int(page_no)}"
+    return base
+
+
 def get_authoritative_answer_payload(question: Question) -> dict:
     """
     Retrieve the answer strictly by THIS question's own ID / 1:1 QuestionAnswer relation.
@@ -316,6 +353,7 @@ def get_authoritative_answer_payload(question: Question) -> dict:
     """
     qa = getattr(question, "answer_record", None)
     if qa and (qa.answer_text or "").strip():
+        src_page = getattr(qa, "source_page", None)
         return {
             "has_verified_answer": qa.verification_status != LABEL_UNVERIFIED,
             "answer_text": qa.answer_text.strip(),
@@ -324,6 +362,11 @@ def get_authoritative_answer_payload(question: Question) -> dict:
             "answer_source_type": qa.answer_source_type,
             "answer_source_label": qa.answer_source_label or qa.answer_source_type,
             "answer_source_url": qa.answer_source_url,
+            "textbook_name": getattr(qa, "textbook_name", "") or "",
+            "source_chapter_name": getattr(qa, "source_chapter_name", "") or "",
+            "source_chapter_number": getattr(qa, "source_chapter_number", None),
+            "source_page": (int(src_page) if src_page and int(src_page) > 0 else None),
+            "source_excerpt": getattr(qa, "source_excerpt", "") or "",
             "verification_status": normalize_verification_label(qa.verification_status),
             "extraction_confidence": float(qa.extraction_confidence or 0.0),
         }
@@ -342,6 +385,11 @@ def get_authoritative_answer_payload(question: Question) -> dict:
                 "answer_source_type": getattr(question, "answer_source_type", None) or question.answer_source or "pdf_answer_key",
                 "answer_source_label": status,
                 "answer_source_url": question.answer_source_url,
+                "textbook_name": "",
+                "source_chapter_name": "",
+                "source_chapter_number": None,
+                "source_page": None,
+                "source_excerpt": "",
                 "verification_status": status,
                 "extraction_confidence": float(getattr(question, "extraction_confidence", 0.0) or 0.8),
             }
@@ -354,6 +402,11 @@ def get_authoritative_answer_payload(question: Question) -> dict:
         "answer_source_type": "unavailable",
         "answer_source_label": "Unavailable",
         "answer_source_url": None,
+        "textbook_name": "",
+        "source_chapter_name": "",
+        "source_chapter_number": None,
+        "source_page": None,
+        "source_excerpt": "",
         "verification_status": LABEL_UNVERIFIED,
         "extraction_confidence": 0.0,
     }

@@ -38,40 +38,40 @@ export default function StudentProgress({ student }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div
         style={{
-          background: 'linear-gradient(130deg, #fdf2f8 0%, #ede9fe 52%, #fef3c7 100%)',
-          color: '#312e81',
-          border: '1.5px solid #f5d0fe',
-          borderRadius: 22,
-          padding: '26px 30px',
+          background: '#263B35',
+          color: '#F7F5EF',
+          border: '1px solid rgba(167,123,80,0.35)',
+          borderRadius: 16,
+          padding: '28px 32px',
         }}
       >
-        <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#be185d', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-          Progress & Achievements
+        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#D4B48C', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+          Academic Progress &amp; Honours
         </div>
-        <h2 style={{ fontSize: '1.5rem', fontWeight: 800, marginTop: 4 }}>
-          {student ? `${student.name}'s Learning Journey ✨` : 'Your Learning Journey ✨'}
+        <h2 className="ln-serif" style={{ fontSize: '1.78rem', fontWeight: 600, marginTop: 5, color: '#F7F5EF' }}>
+          {student ? `${student.name}'s Reading & Exam Record` : 'Your Reading & Exam Record'}
         </h2>
-        <p style={{ color: '#4c1d95', marginTop: 4, fontSize: '0.9rem' }}>
+        <p style={{ color: '#E1DDD2', marginTop: 4, fontSize: '0.9rem' }}>
           Real badges, streaks, and mastery statistics computed strictly from your submitted examinations.
         </p>
       </div>
 
       <div className="stats-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14 }}>
         <div className="card ln-hover-card">
-          <div style={{ fontSize: '0.78rem', color: '#64748b' }}>Exams Completed</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#4f46e5' }}>{progress?.tests_completed || 0}</div>
+          <div style={{ fontSize: '0.78rem', color: '#68665F' }}>Exams Completed</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#263B35' }}>{progress?.tests_completed || 0}</div>
         </div>
         <div className="card ln-hover-card">
-          <div style={{ fontSize: '0.78rem', color: '#64748b' }}>Average Score</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#0d9488' }}>{progress?.average_percentage || 0}%</div>
+          <div style={{ fontSize: '0.78rem', color: '#68665F' }}>Average Score</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#263B35' }}>{progress?.average_percentage || 0}%</div>
         </div>
         <div className="card ln-hover-card">
-          <div style={{ fontSize: '0.78rem', color: '#64748b' }}>Best Score</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#f59e0b' }}>{progress?.best_percentage || 0}%</div>
+          <div style={{ fontSize: '0.78rem', color: '#68665F' }}>Best Score</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#A77B50' }}>{progress?.best_percentage || 0}%</div>
         </div>
         <div className="card ln-hover-card">
-          <div style={{ fontSize: '0.78rem', color: '#64748b' }}>Badges Earned</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#ec4899' }}>
+          <div style={{ fontSize: '0.78rem', color: '#68665F' }}>Badges Earned</div>
+          <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#A65D45' }}>
             {achData.earned_count || 0} / {achData.total_count || 0}
           </div>
         </div>
@@ -79,8 +79,8 @@ export default function StudentProgress({ student }) {
 
       <div className="card">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-          <Award size={20} color="#f59e0b" />
-          <h3 style={{ fontWeight: 800, color: '#0b1536' }}>Achievements</h3>
+          <Award size={20} color="#A77B50" />
+          <h3 style={{ fontWeight: 800, color: '#263B35' }}>Achievements</h3>
         </div>
         <div className="ln-ach-grid">
           {(achData.achievements || []).map((a) => {
@@ -88,17 +88,17 @@ export default function StudentProgress({ student }) {
             return (
               <div key={a.code} className={`ln-ach-card ${a.earned ? 'earned' : ''}`} style={{ opacity: a.earned ? 1 : 0.62 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ width: 40, height: 40, borderRadius: 12, background: a.earned ? a.color : '#e2e8f0', color: a.earned ? '#fff' : '#64748b', display: 'grid', placeItems: 'center' }}>
+                  <div style={{ width: 40, height: 40, borderRadius: 12, background: a.earned ? a.color : '#E1DDD2', color: a.earned ? '#fff' : '#68665F', display: 'grid', placeItems: 'center' }}>
                     <Icon size={20} />
                   </div>
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#0b1536' }}>{a.title}</div>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 700, color: a.earned ? '#d97706' : '#94a3b8' }}>
+                    <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#263B35' }}>{a.title}</div>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 700, color: a.earned ? '#8C663D' : '#8C8980' }}>
                       {a.earned ? 'EARNED' : 'LOCKED'}
                     </div>
                   </div>
                 </div>
-                <p style={{ fontSize: '0.8rem', color: '#475569', marginTop: 10 }}>{a.description}</p>
+                <p style={{ fontSize: '0.8rem', color: '#68665F', marginTop: 10 }}>{a.description}</p>
               </div>
             );
           })}
@@ -106,9 +106,9 @@ export default function StudentProgress({ student }) {
       </div>
 
       <div className="card">
-        <h3 style={{ fontWeight: 800, color: '#0b1536', marginBottom: 12 }}>Subject Mastery</h3>
+        <h3 style={{ fontWeight: 800, color: '#263B35', marginBottom: 12 }}>Subject Mastery</h3>
         {!progress?.subject_mastery?.length ? (
-          <p style={{ color: '#64748b', fontSize: '0.9rem' }}>
+          <p style={{ color: '#68665F', fontSize: '0.9rem' }}>
             Complete a mock examination to see your real subject-wise mastery breakdown.
           </p>
         ) : (
@@ -117,7 +117,7 @@ export default function StudentProgress({ student }) {
               <div key={m.subject}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.86rem', fontWeight: 600, marginBottom: 6 }}>
                   <span>{m.subject} ({m.attempts} attempt{m.attempts > 1 ? 's' : ''})</span>
-                  <span style={{ color: '#4f46e5' }}>Avg {m.average_percentage}% • Best {m.best_percentage}%</span>
+                  <span style={{ color: '#263B35' }}>Avg {m.average_percentage}% • Best {m.best_percentage}%</span>
                 </div>
                 <div className="ln-progress-track">
                   <div className="ln-progress-fill" style={{ width: `${Math.min(100, m.average_percentage)}%` }} />

@@ -1217,3 +1217,57 @@ def pause_ai_generation_batch():
 def resume_ai_generation_batch():
     from app.services.ai_batch_generator import start_batch_background
     return start_batch_background(mode="resume", delay_seconds=4.0)
+
+
+@router.get("/pyq-recovery/status", dependencies=[Depends(require_admin)])
+def get_pyq_recovery_status(db: Session = Depends(get_db)):
+    from app.services.pyq_answer_recovery import get_eligible_pyq_query, load_recovery_state
+    return {
+        "eligible_pyqs": get_eligible_pyq_query(db).count(),
+        "state": load_recovery_state(),
+    }
+
+
+@router.post("/pyq-recovery/index-chunks", dependencies=[Depends(require_admin)])
+def index_missing_textbook_chunks(payload: dict = {}, db: Session = Depends(get_db)):
+    from app.services.pyq_answer_recovery import index_textbook_pdf_chunks
+    subj = str((payload or {}).get("subject") or "").strip()
+    std = str((payload or {}).get("standard") or "").strip()
+    force = bool((payload or {}).get("force", False))
+    q = db.query(PDFDocument).filter(PDFDocument.material_category == "textbook", PDFDocument.status == "Completed")
+    if subj:
+        q = q.filter(func.lower(PDFDocument.subject) == subj.lower())
+    if std:
+        q = q.filter(PDFDocument.standard == std)
+    docs = q.all()
+    indexed = {}
+    for p in docs:
+        cnt = index_textbook_pdf_chunks(db, p, force=force)
+        if cnt > 0:
+            indexed[p.filename] = cnt
+    return {"pdfs_scanned": len(docs), "pdfs_indexed": len(indexed), "chunks_created": sum(indexed.values()), "details": indexed}
+
+
+@router.post("/pyq-recovery/start", dependencies=[Depends(require_admin)])
+def start_pyq_recovery(payload: dict):
+    import threading
+    from app.services.pyq_answer_recovery import run_pyq_recovery_batch
+    batch_size = int(payload.get("batch_size") or 10)
+    if batch_size not in (10, 25, 50) and not (1 <= batch_size <= 100):
+        raise HTTPException(status_code=400, detail="batch_size must be 10, 25, or 50.")
+    kwargs = {
+        "batch_size": batch_size,
+        "standard": str(payload.get("standard") or ""),
+        "medium": str(payload.get("medium") or ""),
+        "subject": str(payload.get("subject") or ""),
+        "resume": bool(payload.get("resume", False)),
+        "delay_seconds": max(1.0, float(payload.get("delay_seconds") or 2.5)),
+    }
+    threading.Thread(target=run_pyq_recovery_batch, kwargs=kwargs, daemon=True).start()
+    return {"started": True, "message": "Textbook-based PYQ recovery started.", **kwargs}
+
+
+@router.post("/pyq-recovery/pause", dependencies=[Depends(require_admin)])
+def pause_pyq_recovery_endpoint():
+    from app.services.pyq_answer_recovery import pause_pyq_recovery
+    return pause_pyq_recovery()
