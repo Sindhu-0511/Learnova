@@ -805,11 +805,11 @@ def list_admin_answers(
     if st == "missing":
         q = q.filter(or_(Question.correct_answer.is_(None), func.trim(Question.correct_answer) == ""))
     elif st == "unverified":
-        q = q.filter(Question.verification_status == "Unverified")
+        q = q.filter(Question.verification_status.in_(["Answer unavailable", "Unverified"]))
     elif st == "ai_assisted":
-        q = q.filter(Question.verification_status.in_(["AI-Assisted", "AI Generated Answer"]))
+        q = q.filter(Question.verification_status.in_(["AI-generated suggested answer", "AI-Assisted", "AI Generated Answer"]))
     elif st == "verified":
-        q = q.filter(Question.verification_status.in_(["Verified Official", "Verified Educational Source", "Official Answer Key", "Textbook Verified Answer"]))
+        q = q.filter(Question.verification_status.in_(["Officially verified", "Teacher/guide verified", "Multiple-source cross-checked", "Verified Official", "Verified Educational Source", "Official Answer Key", "Textbook Verified Answer"]))
 
     total = q.count()
     rows = q.order_by(Question.id.desc()).limit(max(1, min(limit, 200))).all()
@@ -821,9 +821,9 @@ def list_admin_answers(
 
     summary = {
         "total_questions": db.query(Question).filter(Question.generated_for_student_id.is_(None)).count(),
-        "verified_official": db.query(Question).filter(Question.verification_status.in_(["Verified Official", "Official Answer Key", "Textbook Verified Answer"])).count(),
-        "verified_edu_source": db.query(Question).filter(Question.verification_status == "Verified Educational Source").count(),
-        "ai_assisted": db.query(Question).filter(Question.verification_status.in_(["AI-Assisted", "AI Generated Answer"])).count(),
+        "verified_official": db.query(Question).filter(Question.verification_status.in_(["Officially verified", "Multiple-source cross-checked", "Verified Official", "Official Answer Key", "Textbook Verified Answer"])).count(),
+        "verified_edu_source": db.query(Question).filter(Question.verification_status.in_(["Teacher/guide verified", "Verified Educational Source"])).count(),
+        "ai_assisted": db.query(Question).filter(Question.verification_status.in_(["AI-generated suggested answer", "AI-Assisted", "AI Generated Answer"])).count(),
         "missing_answers": db.query(Question).filter(or_(Question.correct_answer.is_(None), func.trim(Question.correct_answer) == "")).count(),
     }
 
@@ -1176,3 +1176,44 @@ def get_content_quality_report(db: Session = Depends(get_db)):
         "encoding_needs_review": by_enc.get("needs_review", 0),
         "guide_links_discovered": db.query(ExternalResource).filter(ExternalResource.source_classification == "guide_reference").count(),
     }
+
+
+@router.get("/ai-generation/status", dependencies=[Depends(require_admin)])
+def get_ai_generation_status(db: Session = Depends(get_db)):
+    from app.services.ai_batch_generator import get_generation_dashboard_status
+    return get_generation_dashboard_status(db)
+
+
+@router.post("/ai-generation/test-connection", dependencies=[Depends(require_admin)])
+def test_ai_generation_connection():
+    from app.services.ai_batch_generator import verify_gemini_connection
+    return verify_gemini_connection()
+
+
+@router.post("/ai-generation/start", dependencies=[Depends(require_admin)])
+def start_ai_generation_batch(payload: dict):
+    from app.services.ai_batch_generator import start_batch_background
+    limit_raw = payload.get("limit")
+    limit = int(limit_raw) if limit_raw not in (None, "", 0, "all") else None
+    mode = str(payload.get("mode") or ("all" if limit is None else "batch"))
+    return start_batch_background(
+        limit=limit,
+        standard=str(payload.get("standard") or ""),
+        medium=str(payload.get("medium") or ""),
+        subject=str(payload.get("subject") or ""),
+        chapter_id=int(payload["chapter_id"]) if payload.get("chapter_id") else None,
+        mode=mode,
+        delay_seconds=max(0.5, float(payload.get("delay_seconds") or 4.0)),
+    )
+
+
+@router.post("/ai-generation/pause", dependencies=[Depends(require_admin)])
+def pause_ai_generation_batch():
+    from app.services.ai_batch_generator import pause_batch
+    return pause_batch()
+
+
+@router.post("/ai-generation/resume", dependencies=[Depends(require_admin)])
+def resume_ai_generation_batch():
+    from app.services.ai_batch_generator import start_batch_background
+    return start_batch_background(mode="resume", delay_seconds=4.0)

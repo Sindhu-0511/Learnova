@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Edit3, RefreshCw, ScrollText, Search, ShieldCheck, XCircle } from 'lucide-react';
 import { api } from '../api';
+import AdminAIGenerationPanel from './AdminAIGenerationPanel';
 
 const STATUS_BADGE = {
   'Officially verified': 'badge-green',
@@ -202,6 +203,7 @@ export default function AdminAnswerManager() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <AdminAIGenerationPanel onGenerated={load} />
       <div className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <div>

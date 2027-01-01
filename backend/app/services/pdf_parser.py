@@ -1041,10 +1041,41 @@ def _match_question_start(line: str, allow_bare_number: bool = False) -> Optiona
 _DEVANAGARI_OPT_MAP = {"क": "A", "ख": "B", "ग": "C", "घ": "D"}
 _TAMIL_OPT_MAP = {"அ": "A", "ஆ": "B", "இ": "C", "ஈ": "D"}
 
+_PUA_MATH_TRANSLATE = str.maketrans({
+    "\uf8eb": "(", "\uf8ec": "", "\uf8ed": "(",
+    "\uf8f6": ")", "\uf8f7": "", "\uf8f8": ")",
+    "\uf8ee": "[", "\uf8ef": "", "\uf8f0": "[",
+    "\uf8f9": "]", "\uf8fa": "", "\uf8fb": "]",
+    "\uf8e7": "→",
+    "": "(", "": "", "": "(",
+    "": ")", "": "", "": ")",
+    "": "[", "": "", "": "[",
+    "": "]", "": "", "": "]",
+})
+
+
+def _clean_stacked_math_text(text: str) -> str:
+    """Normalize PyMuPDF PUA bracket glyphs and stacked multi-line math expressions."""
+    if not text:
+        return ""
+    s = re.sub(r"[\x00-\x1f\x7f]+", " ", text)
+    s = s.translate(_PUA_MATH_TRANSLATE)
+    # Strip any remaining private-use math glyph fragments (U+F800-U+F8FF)
+    s = re.sub(r"[\uf800-\uf8ff]+", "", s)
+    # Collapse repeated tall-paren pieces like "( (" or ") )"
+    s = re.sub(r"\(\s*\(+", "(", s)
+    s = re.sub(r"\)\s*\)+", ")", s)
+    # Collapse whitespace inside stacked math tokens like "( Δ G ° / Δ T )"
+    s = re.sub(r"\s+", " ", s).strip()
+    s = re.sub(r"\(\s+", "(", s)
+    s = re.sub(r"\s+\)", ")", s)
+    s = re.sub(r"\(\s*\)", "", s).strip()
+    return s
+
 
 def _extract_inline_options(line: str) -> dict[str, str]:
     """Extract single or multiple options from English ('A) 5 cm B) 20 cm'), Tamil ('(அ) ... (ஆ) ...'), or Hindi ('क. ... ख. ...') lines."""
-    s = line.strip()
+    s = _clean_stacked_math_text(line)
     # Don't treat "Assertion (A): ..." or "Reason (R): ..." as MCQ options
     if re.match(r"^(?:assertion|reason|statement|column|अभिकथन|कारण|கூற்று|காரணம்)\b", s, re.IGNORECASE):
         return {}
@@ -1461,7 +1492,7 @@ def parse_questions_from_pages(
                     q_lines.append(nxt)
                 elif mode == "options" and options and len(nxt) < 120:
                     last_opt_key = list(options.keys())[-1]
-                    candidate_val = f"{options[last_opt_key]} {nxt}".strip()
+                    candidate_val = _clean_stacked_math_text(f"{options[last_opt_key]} {nxt}".strip())
                     if len(candidate_val) <= 220:
                         options[last_opt_key] = candidate_val
                     else:

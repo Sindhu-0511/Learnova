@@ -346,4 +346,19 @@ export const api = {
     request('/admin/answers/reprocess-unavailable', { method: 'POST' }),
   getExtractionValidation: () => request('/admin/extraction-validation'),
   getQualityReport: () => request('/admin/quality-report'),
+
+  // AI Batch Answer Generation (Gemini)
+  getAIGenerationStatus: () => request('/admin/ai-generation/status'),
+  testAIGenerationConnection: () =>
+    request('/admin/ai-generation/test-connection', { method: 'POST' }),
+  startAIGeneration: (payload) =>
+    request('/admin/ai-generation/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  pauseAIGeneration: () =>
+    request('/admin/ai-generation/pause', { method: 'POST' }),
+  resumeAIGeneration: () =>
+    request('/admin/ai-generation/resume', { method: 'POST' }),
 };
