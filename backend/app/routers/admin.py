@@ -755,7 +755,11 @@ def get_system_health(db: Session = Depends(get_db)):
 
     integrity = "unknown"
     try:
-        integrity = db.execute(sql_text("PRAGMA integrity_check")).scalar() or "unknown"
+        if settings.effective_database_url.startswith("sqlite"):
+            integrity = db.execute(sql_text("PRAGMA integrity_check")).scalar() or "unknown"
+        else:
+            ok = db.execute(sql_text("SELECT 1")).scalar()
+            integrity = "ok" if ok == 1 else "error"
     except Exception:
         integrity = "error"
 

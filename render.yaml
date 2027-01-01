@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: learnova-backend
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHONIOENCODING
+        value: utf-8
+      - key: AI_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-3-flash-preview
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SECONDARY_AI_PROVIDER
+        value: groq
+      - key: SECONDARY_AI_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: SECONDARY_AI_MODEL
+        value: openai/gpt-oss-120b
+      - key: SECONDARY_AI_API_KEY
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_DEFAULT_PASSWORD
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: AUTO_FETCH_ON_STARTUP
+        value: "false"

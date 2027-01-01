@@ -69,9 +69,12 @@ class Settings(BaseSettings):
 
     @property
     def effective_database_url(self) -> str:
-        if not self.DATABASE_URL.strip():
+        url = self.DATABASE_URL.strip()
+        if not url:
             return f"sqlite:///{(BACKEND_ROOT / 'data' / 'smart_learning.db').as_posix()}"
-        return self.DATABASE_URL.strip()
+        if url.startswith("postgres://"):
+            return "postgresql://" + url[len("postgres://"):]
+        return url
 
     @property
     def upload_path(self) -> Path:
@@ -100,7 +103,11 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins_list(self) -> list[str]:
-        return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+        return [
+            origin.strip().rstrip("/")
+            for origin in self.CORS_ORIGINS.split(",")
+            if origin.strip()
+        ]
 
 
 settings = Settings()
