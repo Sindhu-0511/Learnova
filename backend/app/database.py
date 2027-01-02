@@ -89,7 +89,7 @@ def ensure_sqlite_migrations():
         ("questions", "question_category", "VARCHAR(30) DEFAULT 'textbook'"),
         ("questions", "difficulty", "VARCHAR(20) DEFAULT 'medium'"),
         ("questions", "exam_year", "VARCHAR(20)"),
-        ("questions", "answer_source", "VARCHAR(40) DEFAULT 'pdf_answer_key'"),
+        ("questions", "answer_source", "VARCHAR(255) DEFAULT 'pdf_answer_key'"),
         ("questions", "answer_source_url", "VARCHAR(600)"),
         ("questions", "verification_status", "VARCHAR(40) DEFAULT 'Unverified'"),
         ("questions", "answer_classification", "VARCHAR(50) DEFAULT 'Unverified'"),
@@ -197,6 +197,35 @@ def ensure_sqlite_migrations():
             )
 
         _run_legacy_backfill(conn)
+
+
+def ensure_postgres_migrations(target_engine=None):
+    """Safely widen narrow VARCHAR columns on existing PostgreSQL DBs without deleting data."""
+    eng = target_engine or engine
+    if not str(eng.url).startswith("postgresql"):
+        return
+
+    widenings = [
+        ("questions", "answer_source", 255),
+    ]
+    with eng.begin() as conn:
+        for table_name, col_name, target_len in widenings:
+            row = conn.execute(
+                text(
+                    "SELECT character_maximum_length "
+                    "FROM information_schema.columns "
+                    "WHERE table_schema = current_schema() "
+                    "AND table_name = :t AND column_name = :c"
+                ),
+                {"t": table_name, "c": col_name},
+            ).fetchone()
+            if row and row[0] is not None and int(row[0]) < target_len:
+                conn.execute(
+                    text(
+                        f"ALTER TABLE {table_name} "
+                        f"ALTER COLUMN {col_name} TYPE VARCHAR({target_len})"
+                    )
+                )
 
 
 def _run_legacy_backfill(conn):

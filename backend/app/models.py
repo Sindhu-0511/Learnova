@@ -167,7 +167,7 @@ class Question(Base):
     marking_scheme = Column(Text, default="")
     keywords = Column(JSON, default=list)
     explanation = Column(Text, default="")
-    answer_source = Column(String(40), nullable=False, default="pdf_answer_key")  # pdf_answer_key | external_source | textbook_rag | ai_rag | unavailable
+    answer_source = Column(String(255), nullable=False, default="pdf_answer_key")  # pdf_answer_key | external_source | textbook_rag | ai_rag | unavailable | SCERT Textbook citation
     answer_source_type = Column(String(40), nullable=False, default="unavailable")  # official_key | teacher_guide | educational_source | textbook_inline | ai_assisted | admin_manual | unavailable
     answer_source_url = Column(String(600), nullable=True)
     answer_source_name = Column(String(160), nullable=False, default="")

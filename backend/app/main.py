@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.ai.supervisor import get_ai_status_snapshot
 from app.config import settings
-from app.database import Base, SessionLocal, engine, ensure_sqlite_migrations
+from app.database import Base, SessionLocal, engine, ensure_postgres_migrations, ensure_sqlite_migrations
 from app.routers import admin, auth, mock_tests, practice, resources, students, textbooks, uploads
 from app.routers.admin import run_scheduled_resource_check
 from app.services.auth import ensure_default_admin
@@ -18,9 +18,10 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# Create all database tables on startup and apply safe SQLite column/index migrations
+# Create all database tables on startup and apply safe SQLite/PostgreSQL migrations
 Base.metadata.create_all(bind=engine)
 ensure_sqlite_migrations()
+ensure_postgres_migrations()
 
 
 async def _periodic_resource_updater():
