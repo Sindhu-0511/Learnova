@@ -133,9 +133,11 @@ export default function DigitalLibrary({
     });
   }, [books, categoryTab, searchQuery]);
 
-  const pdfViewerSrc = activeBook?.file_url
-    ? `${activeBook.file_url}#page=${currentPage}&zoom=${zoom}`
-    : '';
+  const pdfViewerSrc = activeBook?.available
+    ? `${api.getTextbookFileUrl(activeBook.id)}#page=${currentPage}&zoom=${zoom}`
+    : activeBook?.source_url
+      ? `${activeBook.source_url.split('#')[0]}#page=${currentPage}&zoom=${zoom}`
+      : '';
 
   return (
     <div className="ln-page-enter" style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
@@ -330,14 +332,21 @@ export default function DigitalLibrary({
               )}
             </div>
 
-            <div style={{ border: '1px solid #CFC7B4', borderRadius: 10, overflow: 'hidden', background: '#292B29', minHeight: 540 }}>
-              {activeBook.available ? (
-                <iframe
-                  key={`${activeBook.id}-${currentPage}-${zoom}`}
-                  title={activeBook.title}
-                  src={pdfViewerSrc}
-                  style={{ width: '100%', height: fullscreen ? 'calc(100vh - 150px)' : '620px', border: 'none' }}
-                />
+            <div style={{ border: '1px solid #CFC7B4', borderRadius: 10, overflow: 'hidden', background: '#292B29', minHeight: 540, display: 'flex', flexDirection: 'column' }}>
+              {pdfViewerSrc ? (
+                <>
+                  {!activeBook.available && activeBook.source_url && (
+                    <div style={{ background: '#EEEAE0', color: '#292B29', padding: '7px 12px', fontSize: '0.78rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, borderBottom: '1px solid #E1DDD2' }}>
+                      <span>Streaming from official source ({activeBook.source_domain || 'SCERT'}). If the preview stays blank, use <strong>Open at Page {currentPage}</strong> above.</span>
+                    </div>
+                  )}
+                  <iframe
+                    key={`${activeBook.id}-${currentPage}-${zoom}`}
+                    title={activeBook.title}
+                    src={pdfViewerSrc}
+                    style={{ width: '100%', flex: 1, height: fullscreen ? 'calc(100vh - 150px)' : '620px', border: 'none' }}
+                  />
+                </>
               ) : (
                 <div style={{ color: '#F7F5EF', padding: 40, textAlign: 'center' }}>
                   <FileText size={36} style={{ opacity: 0.65 }} />
@@ -412,10 +421,10 @@ export default function DigitalLibrary({
                   <button
                     className="btn btn-primary btn-sm"
                     style={{ width: '100%', justifyContent: 'center', borderRadius: 8 }}
-                    disabled={!book.available}
+                    disabled={!book.available && !book.source_url}
                     onClick={() => openBook(book, book.chapters?.[0]?.pdf_page || 1)}
                   >
-                    <BookOpen size={14} /> {book.available ? 'Open Volume' : 'PDF Unavailable'}
+                    <BookOpen size={14} /> {book.available || book.source_url ? 'Open Volume' : 'PDF Unavailable'}
                   </button>
                 </div>
               </div>
